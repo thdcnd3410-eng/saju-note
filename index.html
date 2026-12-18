@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>사주노트 - 내 사주와 오늘의 운세</title>
+
+  <!-- PWA 홈 화면 설치 및 모바일 앱 메타태그 -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#4c1d95" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="사주노트" />
+  <link rel="apple-touch-icon" href="./icons/icon-180.png" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --brand: #5b21b6; --brand-dark: #4c1d95; --brand-soft: #ede9fe;
+      --bg: #f5f3fa; --card: #ffffff; --text: #1f1b2e; --muted: #6b6880; --line: #e7e4f0;
+      --wood: #15803d; --fire: #dc2626; --earth: #b45309; --metal: #64748b; --water: #1e40af;
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", Roboto, "Noto Sans KR", "Malgun Gothic", sans-serif;
+      background: var(--bg); color: var(--text);
+      padding-bottom: calc(76px + env(safe-area-inset-bottom));
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input, select, textarea, button { font-family: inherit; }
+    input, select { font-size: 16px !important; }
+
+    .app-header {
+      background: linear-gradient(135deg, #4c1d95, #6d28d9 60%, #7c3aed);
+      color: #fff;
+      padding: calc(12px + env(safe-area-inset-top)) 16px 14px;
+    }
+    .header-inner { max-width: 720px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .app-header h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+    .app-header h1 span { font-weight: 400; opacity: .8; font-size: 13px; margin-left: 6px; }
+    .header-user { font-size: 12px; background: rgba(255,255,255,.16); border: none; color: #fff; border-radius: 999px; padding: 6px 11px; cursor: pointer; white-space: nowrap; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
+
+    .container { max-width: 720px; margin: 12px auto 0; padding: 0 12px; }
+    .page-view { display: none; }
+    .page-view.active { display: block; }
+
+    .card { background: var(--card); border-radius: 16px; padding: 16px; box-shadow: 0 1px 3px rgba(40, 20, 80, .06); margin-bottom: 12px; }
+    .card h2 { margin: 0 0 10px; font-size: 16px; font-weight: 800; }
+    .card h3 { margin: 14px 0 6px; font-size: 14px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .small { font-size: 12px; }
+    p { line-height: 1.65; margin: 6px 0; font-size: 14px; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 12px; padding: 12px 16px; font-size: 15px; font-weight: 700; cursor: pointer; background: var(--brand); color: #fff; }
+    .btn:active { transform: scale(.98); }
+    .btn.block { width: 100%; }
+    .btn.ghost { background: var(--brand-soft); color: var(--brand-dark); }
+    .btn.line { background: #fff; color: var(--text); border: 1px solid var(--line); }
+    .btn.danger { background: #fee2e2; color: #b91c1c; }
+    .btn.sm { padding: 7px 11px; font-size: 13px; border-radius: 9px; }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+
+    /* 입력 폼 */
+    .field { margin-bottom: 12px; }
+    .field label.lbl { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #3f3a55; }
+    .field input[type=text], .field input[type=email], .field input[type=password], .field select {
+      width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--text); appearance: none; -webkit-appearance: none;
+    }
+    .field select { background-image: linear-gradient(45deg, transparent 50%, #888 50%), linear-gradient(135deg, #888 50%, transparent 50%); background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 26px; }
+    .seg { display: flex; background: #f1eff7; border-radius: 10px; padding: 3px; }
+    .seg label { flex: 1; text-align: center; padding: 9px 4px; border-radius: 8px; font-size: 14px; cursor: pointer; color: var(--muted); }
+    .seg input { display: none; }
+    .seg input:checked + span { color: var(--brand-dark); font-weight: 800; }
+    .seg label:has(input:checked) { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    .check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #3f3a55; line-height: 1.5; }
+    .check input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--brand); }
+    .err { color: #b91c1c; font-size: 13px; margin: 8px 0 0; min-height: 1em; }
+
+    /* 사주 원국표 */
+    .pillar-table { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+    .pcol { background: #faf9fd; border-radius: 12px; padding: 8px 2px; border: 1px solid var(--line); }
+    .pcol.me { border-color: #c4b5fd; background: #f6f3ff; }
+    .plabel { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .pgod { font-size: 11px; color: #4b4566; margin: 3px 0; min-height: 15px; }
+    .pchar { width: 52px; height: 52px; margin: 2px auto; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-size: 24px; font-weight: 700; line-height: 1; }
+    .pchar small { font-size: 10px; font-weight: 500; margin-top: 3px; opacity: .9; }
+    .pchar.empty { background: #eceaf2 !important; color: #a3a0b5; font-size: 18px; }
+    .el-0 { background: var(--wood); } .el-1 { background: var(--fire); } .el-2 { background: var(--earth); } .el-3 { background: var(--metal); } .el-4 { background: var(--water); }
+    .t-0 { color: var(--wood); } .t-1 { color: var(--fire); } .t-2 { color: var(--earth); } .t-3 { color: var(--metal); } .t-4 { color: var(--water); }
+    .phidden { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .pstage { font-size: 11px; color: #6d28d9; margin-top: 2px; font-weight: 700; }
+
+    .info-grid { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: 13px; margin-bottom: 12px; }
+    .info-grid dt { color: var(--muted); }
+    .info-grid dd { margin: 0; }
+
+    .el-bars { display: grid; gap: 8px; }
+    .el-bar { display: grid; grid-template-columns: 54px 1fr 28px; align-items: center; gap: 8px; font-size: 13px; }
+    .el-track { height: 12px; background: #f0eef6; border-radius: 99px; overflow: hidden; }
+    .el-fill { height: 100%; border-radius: 99px; }
+
+    .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--brand-soft); color: var(--brand-dark); margin: 2px 4px 2px 0; }
+    .kv { display: grid; grid-template-columns: 84px 1fr; gap: 6px; font-size: 13px; margin-top: 8px; }
+    .kv b { color: var(--muted); font-weight: 600; }
+
+    .dw-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; }
+    .dw { flex: 0 0 auto; width: 76px; text-align: center; border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px; scroll-snap-align: start; background: #fff; }
+    .dw.now { border-color: var(--brand); background: #f6f3ff; box-shadow: 0 0 0 2px #ddd6fe; }
+    .dw .age { font-size: 12px; font-weight: 800; }
+    .dw .ch { font-size: 20px; font-weight: 800; margin: 4px 0 2px; letter-spacing: 2px; }
+    .dw .gd { font-size: 10px; color: var(--muted); line-height: 1.35; }
+
+    /* 오늘의 운세 */
+    .today-hero { background: linear-gradient(160deg, #2e1065, #5b21b6); color: #fff; border-radius: 18px; padding: 18px; margin-bottom: 12px; position: relative; overflow: hidden; }
+    .today-hero::after { content: ''; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, rgba(250, 204, 21, .35), transparent 70%); }
+    .today-hero .date-nav { display: flex; align-items: center; justify-content: space-between; font-size: 13px; opacity: .95; }
+    .today-hero .date-nav button { background: rgba(255,255,255,.15); border: none; color: #fff; width: 32px; height: 32px; border-radius: 50%; font-size: 15px; cursor: pointer; }
+    .today-hero .who { font-size: 13px; opacity: .85; margin-top: 12px; }
+    .today-hero .ttl { font-size: 21px; font-weight: 800; margin: 4px 0 8px; }
+    .score { display: flex; align-items: baseline; gap: 6px; }
+    .score b { font-size: 40px; font-weight: 800; }
+    .stars { color: #facc15; letter-spacing: 2px; font-size: 16px; }
+    .today-hero p { color: rgba(255,255,255,.92); }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chip { background: rgba(255,255,255,.14); padding: 5px 10px; border-radius: 999px; font-size: 12px; }
+
+    .empty-state { text-align: center; padding: 28px 12px; }
+    .empty-state .big { font-size: 44px; }
+
+    /* 저장 목록 */
+    .person { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+    .person:last-child { border-bottom: none; }
+    .avatar { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 18px; flex: 0 0 auto; }
+    .person .meta { flex: 1; min-width: 0; }
+    .person .nm { font-weight: 800; font-size: 15px; }
+    .person .sub { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .star-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: #d4d0e0; padding: 6px; }
+    .star-btn.on { color: #f59e0b; }
+
+    .sync-note { font-size: 12px; padding: 8px 10px; border-radius: 10px; background: #f6f3ff; color: #4c1d95; margin-bottom: 10px; }
+    .sync-note.warn { background: #fff7ed; color: #9a3412; }
+
+    /* 하단 탭 */
+    .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,.97); backdrop-filter: blur(8px); border-top: 1px solid var(--line); display: flex; padding-bottom: env(safe-area-inset-bottom); z-index: 50; }
+    .bottom-nav button { flex: 1; background: none; border: none; padding: 9px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: #8a86a0; cursor: pointer; }
+    .bottom-nav button .ic { font-size: 20px; line-height: 1; filter: grayscale(1); opacity: .7; }
+    .bottom-nav button.active { color: var(--brand-dark); font-weight: 800; }
+    .bottom-nav button.active .ic { filter: none; opacity: 1; }
+
+    .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); background: #1f1b2e; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 13px; opacity: 0; transition: .25s; pointer-events: none; z-index: 100; white-space: nowrap; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .install-tip { display: none; background: #fffbeb; border: 1px solid #fde68a; color: #78350f; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.5; margin-bottom: 12px; }
+    .install-tip button { margin-left: 6px; background: none; border: none; color: #92400e; text-decoration: underline; font-size: 12px; cursor: pointer; }
+    .disclaimer { font-size: 11px; color: #9a96ad; text-align: center; margin: 16px 0 8px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <h1>☯ 사주노트<span>나를 읽는 시간</span></h1>
+      <button class="header-user" id="header-user" onclick="switchView('my')">로그인</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="install-tip" id="ios-install-tip">📲 아이폰에서는 사파리 하단의 <strong>공유 버튼(□↑)</strong> → <strong>홈 화면에 추가</strong>를 누르면 앱처럼 쓸 수 있어요.<button type="button" onclick="dismissIosTip()">닫기</button></div>
+    <div class="install-tip" id="android-install-tip">📲 홈 화면에 추가하면 앱처럼 바로 열 수 있어요. <button type="button" class="btn sm" style="text-decoration:none;color:#fff;margin-left:4px" onclick="installApp()">홈 화면에 추가</button><button type="button" onclick="dismissAndroidTip()">닫기</button></div>
+
+    <!-- 1) 오늘 -->
+    <section class="page-view active" id="view-home"></section>
+
+    <!-- 2) 사주 보기 (입력) -->
+    <section class="page-view" id="view-input">
+      <div class="card">
+        <h2 id="form-title">사주 보기</h2>
+        <form id="saju-form" autocomplete="off">
+          <input type="hidden" id="f-id" />
+          <div class="field">
+            <label class="lbl" for="f-name">이름 (별명도 좋아요)</label>
+            <input type="text" id="f-name" maxlength="20" placeholder="예: 나, 엄마, 홍길동" />
+          </div>
+          <div class="field">
+            <label class="lbl">성별 <span class="muted small">(대운 방향 계산에 필요해요)</span></label>
+            <div class="seg">
+              <label><input type="radio" name="gender" value="F" checked /><span>여성</span></label>
+              <label><input type="radio" name="gender" value="M" /><span>남성</span></label>
+            </div>
+          </div>
+          <div class="field">
+            <label class="lbl">생년월일</label>
+            <div class="seg" style="margin-bottom:8px">
+              <label><input type="radio" name="cal" value="solar" checked /><span>양력</span></label>
+              <label><input type="radio" name="cal" value="lunar" /><span>음력</span></label>
+              <label><input type="radio" name="cal" value="leap" /><span>음력 윤달</span></label>
+            </div>
+            <div class="row">
+              <select id="f-year" aria-label="년"></select>
+              <select id="f-month" aria-label="월"></select>
+              <select id="f-day" aria-label="일"></select>
+            </div>
+            <div class="muted small" id="f-date-hint" style="margin-top:6px"></div>
+          </div>
+          <div class="field">
+            <label class="lbl">태어난 시간</label>
+            <div class="row">
+              <select id="f-hour" aria-label="시"></select>
+              <select id="f-minute" aria-label="분"></select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="f-city">태어난 곳</label>
+            <select id="f-city"></select>
+          </div>
+          <div class="field">
+            <label class="check"><input type="checkbox" id="f-correct" checked /><span>출생지 기준으로 시간 보정 <span class="muted">(권장. 우리나라 시계는 동경 135도 기준이라 서울은 실제 해의 시간보다 약 30분 빨라요. 서머타임도 자동 반영해요)</span></span></label>
+          </div>
+          <button type="submit" class="btn block">사주 풀이 보기 ✨</button>
+          <p class="err" id="f-error"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3) 결과 -->
+    <section class="page-view" id="view-result"></section>
+
+    <!-- 4) 저장 목록 -->
+    <section class="page-view" id="view-list"></section>
+
+    <!-- 5) 내 정보 -->
+    <section class="page-view" id="view-my"></section>
+
+    <p class="disclaimer">사주노트의 풀이는 전통 명리학 규칙에 따른 참고용 해석이에요.<br />중요한 결정은 스스로의 판단으로 내려 주세요.</p>
+  </main>
+
+  <nav class="bottom-nav">
+    <button data-tab="home" class="active" onclick="switchView('home')"><span class="ic">🌙</span>오늘</button>
+    <button data-tab="input" onclick="openNewForm()"><span class="ic">✍️</span>사주 보기</button>
+    <button data-tab="list" onclick="switchView('list')"><span class="ic">📒</span>저장 목록</button>
+    <button data-tab="my" onclick="switchView('my')"><span class="ic">👤</span>내 정보</button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./saju.js"></script>
+  <script src="./texts.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const S = window.Saju, T = window.SajuTexts;
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const pad = n => String(n).padStart(2, '0');
+
+    const CITIES = [
+      ['서울', 126.98], ['인천', 126.70], ['수원·경기 남부', 127.03], ['의정부·경기 북부', 127.05], ['춘천', 127.73], ['강릉', 128.90],
+      ['청주', 127.49], ['대전', 127.38], ['천안', 127.15], ['전주', 127.15], ['광주', 126.85], ['목포', 126.39],
+      ['대구', 128.60], ['안동', 128.73], ['포항', 129.37], ['울산', 129.31], ['부산', 129.08], ['창원', 128.68],
+      ['진주', 128.08], ['제주', 126.53], ['북한·평양', 125.75], ['잘 모름 / 해외', 127.0]
+    ];
+    const HOUR_LABEL = ['자', '축', '축', '인', '인', '묘', '묘', '진', '진', '사', '사', '오', '오', '미', '미', '신', '신', '유', '유', '술', '술', '해', '해', '자'];
+
+    // ---------- 토스트 ----------
+    let toastTimer;
+    function toast(msg) {
+      const el = $('toast'); el.textContent = msg; el.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+    window.toast = toast;
+
+    // ---------- 저장소: 로그인 전에는 이 폰, 로그인 후에는 Firebase ----------
+    const LOCAL_KEY = 'saju_profiles_v1';
+    const MAIN_KEY = 'saju_main_id';
+    const Store = {
+      cloudProfiles: null, // 로그인 상태면 배열
+      user: null,
+      cloudError: '',
+      local() { try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]'); } catch (e) { return []; } },
+      setLocal(list) { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(list)); } catch (e) {} },
+      list() {
+        const l = (this.user && this.cloudProfiles) ? this.cloudProfiles : this.local();
+        return l.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      },
+      get(id) { return this.list().find(p => p.id === id); },
+      async save(p) {
+        if (this.user && window.SajuCloud) {
+          try { await window.SajuCloud.save(p); return; }
+          catch (e) { console.warn(e); toast('클라우드 저장에 실패해 이 폰에 저장했어요.'); }
+        }
+        const l = this.local().filter(x => x.id !== p.id); l.push(p); this.setLocal(l);
+      },
+      async remove(id) {
+        if (this.user && window.SajuCloud) {
+          try { await window.SajuCloud.remove(id); } catch (e) { console.warn(e); toast('삭제에 실패했어요.'); }
+        }
+        this.setLocal(this.local().filter(x => x.id !== id));
+        if (this.mainId() === id) localStorage.removeItem(MAIN_KEY);
+      },
+      mainId() { try { return localStorage.getItem(MAIN_KEY); } catch (e) { return null; } },
+      setMain(id) { try { localStorage.setItem(MAIN_KEY, id); } catch (e) {} },
+      main() {
+        const list = this.list();
+        return list.find(p => p.id === this.mainId()) || list[list.length - 1] || null;
+      }
+    };
+    window.SajuStore = Store;
+
+    // Firebase 모듈이 로그인 상태가 바뀔 때 호출
+    window.onCloudChange = function (state) {
+      Store.user = state.user;
+      Store.cloudProfiles = state.profiles;
+      Store.cloudError = state.error || '';
+      $('header-user').textContent = state.user ? (state.user.email.split('@')[0] + ' 님') : '로그인';
+      rerender();
+    };
+
+    // ---------- 프로필 → 사주 계산 ----------
+    function calcProfile(p) {
+      const city = CITIES.find(c => c[0] === p.city) || CITIES[0];
+      return S.calculate({
+        calendar: p.calendar === 'solar' ? 'solar' : 'lunar',
+        isLeap: p.calendar === 'leap',
+        year: +p.year, month: +p.month, day: +p.day,
+        hour: p.hour === '' || p.hour === null || p.hour === undefined ? null : +p.hour,
+        minute: +(p.minute || 0),
+        gender: p.gender, longitude: city[1], correct: p.correct !== false
+      });
+    }
+    const resultCache = new Map();
+    function cachedCalc(p) {
+      const key = JSON.stringify([p.calendar, p.year, p.month, p.day, p.hour, p.minute, p.gender, p.city, p.correct]);
+      if (!resultCache.has(key)) resultCache.set(key, calcProfile(p));
+      return resultCache.get(key);
+    }
+
+    function birthText(p, r) {
+      const cal = p.calendar === 'solar' ? '양력' : p.calendar === 'leap' ? '음력(윤)' : '음력';
+      const time = (p.hour === '' || p.hour == null) ? '시간 모름' : `${pad(p.hour)}:${pad(p.minute || 0)}`;
+      return `${cal} ${p.year}.${p.month}.${p.day} ${time}`;
+    }
+
+    // ---------- 화면 전환 ----------
+    let currentView = 'home';
+    let currentResultId = null; // 결과 화면에 보이는 프로필 (저장 전이면 null)
+    let draftProfile = null;
+    window.switchView = function (name) {
+      currentView = name;
+      document.querySelectorAll('.page-view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+      const tab = name === 'result' ? 'input' : name;
+      document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      if (name === 'home') renderHome();
+      if (name === 'list') renderList();
+      if (name === 'my') renderMy();
+      window.scrollTo(0, 0);
+    };
+    function rerender() {
+      if (currentView === 'home') renderHome();
+      if (currentView === 'list') renderList();
+      if (currentView === 'my') renderMy();
+      if (currentView === 'result' && currentResultId) {
+        const p = Store.get(currentResultId); if (p) renderResult(p, true);
+      }
+    }
+
+    // ---------- 입력 폼 ----------
+    function fillOptions(sel, items, value) {
+      sel.innerHTML = items.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+      if (value !== undefined && [...sel.options].some(o => o.value === String(value))) sel.value = String(value);
+    }
+    function setupForm() {
+      const years = []; for (let y = 2049; y >= 1900; y--) years.push([y, y + '년']);
+      fillOptions($('f-year'), years, 1990);
+      fillOptions($('f-month'), Array.from({ length: 12 }, (_, i) => [i + 1, (i + 1) + '월']), 1);
+      const hours = [['', '시간 모름']];
+      for (let h = 0; h < 24; h++) hours.push([h, `${pad(h)}시 (${HOUR_LABEL[h]}시 무렵)`]);
+      fillOptions($('f-hour'), hours, '');
+      fillOptions($('f-minute'), Array.from({ length: 60 }, (_, i) => [i, pad(i) + '분']), 0);
+      fillOptions($('f-city'), CITIES.map(c => [c[0], c[0]]), '서울');
+      ['f-year', 'f-month'].forEach(id => $(id).addEventListener('change', updateDays));
+      document.querySelectorAll('input[name=cal]').forEach(r => r.addEventListener('change', updateDays));
+      $('f-day').addEventListener('change', updateHint);
+      $('f-hour').addEventListener('change', () => { $('f-minute').disabled = $('f-hour').value === ''; });
+      $('f-minute').disabled = true;
+      updateDays();
+      $('saju-form').addEventListener('submit', onSubmit);
+    }
+    function calValue() { return document.querySelector('input[name=cal]:checked').value; }
+    function updateDays() {
+      const y = +$('f-year').value, m = +$('f-month').value, cal = calValue();
+      let max;
+      if (cal === 'solar') max = new Date(y, m, 0).getDate();
+      else max = S.lunarMonthLength(y, m, cal === 'leap') || 30;
+      const keep = Math.min(+$('f-day').value || 1, max);
+      fillOptions($('f-day'), Array.from({ length: max }, (_, i) => [i + 1, (i + 1) + '일']), keep);
+      updateHint();
+    }
+    function updateHint() {
+      const y = +$('f-year').value, m = +$('f-month').value, d = +$('f-day').value, cal = calValue();
+      const hint = $('f-date-hint');
+      if (cal === 'solar') {
+        const l = S.solarToLunar(y, m, d);
+        hint.textContent = l ? `음력 ${l.y}년 ${l.isLeap ? '윤' : ''}${l.m}월 ${l.d}일` : '';
+      } else {
+        const leap = S.leapMonthOf(y);
+        const s = S.lunarToSolar(y, m, d, cal === 'leap');
+        if (cal === 'leap' && leap !== m) hint.textContent = leap ? `${y}년은 윤${leap}월만 있어요.` : `${y}년에는 윤달이 없어요.`;
+        else hint.textContent = s ? `양력 ${s.y}년 ${s.m}월 ${s.d}일` : '';
+      }
+    }
+    window.openNewForm = function () {
+      $('saju-form').reset();
+      $('f-id').value = '';
+      $('form-title').textContent = '사주 보기';
+      $('f-year').value = '1990'; $('f-month').value = '1'; $('f-city').value = '서울';
+      $('f-hour').value = ''; $('f-minute').disabled = true;
+      updateDays(); $('f-day').value = '1'; updateHint();
+      $('f-error').textContent = '';
+      switchView('input');
+    };
+    window.openEditForm = function (id) {
+      const p = Store.get(id); if (!p) return;
+      $('f-id').value = p.id; $('form-title').textContent = p.name + ' 정보 수정';
+      $('f-name').value = p.name;
+      document.querySelector(`input[name=gender][value="${p.gender}"]`).checked = true;
+      document.querySelector(`input[name=cal][value="${p.calendar}"]`).checked = true;
+      $('f-year').value = p.year; $('f-month').value = p.month; updateDays(); $('f-day').value = p.day; updateHint();
+      $('f-hour').value = p.hour === null || p.hour === undefined ? '' : p.hour;
+      $('f-minute').value = p.minute || 0; $('f-minute').disabled = $('f-hour').value === '';
+      $('f-city').value = p.city; $('f-correct').checked = p.correct !== false;
+      $('f-error').textContent = '';
+      switchView('input');
+    };
+    function onSubmit(e) {
+      e.preventDefault();
+      const p = {
+        id: $('f-id').value || ('p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+        name: $('f-name').value.trim() || '이름 없음',
+        gender: document.querySelector('input[name=gender]:checked').value,
+        calendar: calValue(),
+        year: +$('f-year').value, month: +$('f-month').value, day: +$('f-day').value,
+        hour: $('f-hour').value === '' ? null : +$('f-hour').value,
+        minute: $('f-hour').value === '' ? 0 : +$('f-minute').value,
+        city: $('f-city').value,
+        correct: $('f-correct').checked,
+        createdAt: Date.now()
+      };
+      const existing = $('f-id').value ? Store.get($('f-id').value) : null;
+      if (existing) p.createdAt = existing.createdAt || p.createdAt;
+      try { calcProfile(p); } catch (err) { $('f-error').textContent = err.message; return; }
+      if (existing) {
+        Store.save(p).then(() => { toast('수정했어요.'); renderResult(p, true); switchView('result'); });
+      } else {
+        draftProfile = p;
+        renderResult(p, false);
+        switchView('result');
+      }
+    }
+
+    // ---------- 결과 화면 ----------
+    function charBox(type, idx) {
+      const el = type === 'stem' ? S.STEM_EL[idx] : S.BRANCH_EL[idx];
+      const hanja = type === 'stem' ? S.STEMS[idx] : S.BRANCHES[idx];
+      const ko = type === 'stem' ? S.STEMS_KO[idx] : S.BRANCHES_KO[idx];
+      return `<div class="pchar el-${el}">${hanja}<small>${ko}·${S.ELEMENTS[el]}</small></div>`;
+    }
+    function currentDaewoon(r) {
+      const age = new Date().getFullYear() - r.solar.y + 1; // 한국식 나이
+      let cur = null;
+      for (const d of r.daewoon.list) if (age >= d.age) cur = d;
+      return { age, cur };
+    }
+    function yearCard(year, r) {
+      const yp = S.yearPillarFor(year);
+      const god = S.tenGod(r.pillars.day.stem, yp.stem);
+      const bgod = S.tenGodOfBranch(r.pillars.day.stem, yp.branch);
+      const rel = S.branchRelation(yp.branch, r.pillars.day.branch);
+      const relText = rel === '충' ? ' 일지와 충이 있어 이사·이직·관계 변화 등 움직임이 많을 수 있어요.' : rel === '합' ? ' 일지와 합이 들어 좋은 인연이나 협력이 생기기 쉬워요.' : '';
+      return `<h3>${year}년 ${S.pillarName(yp)}(${S.pillarHanja(yp)})년 · ${S.ANIMALS[yp.branch]}띠 해 <span class="pill">${god}</span><span class="pill">${bgod}</span></h3><p>${T.yearly[god]}${relText}</p>`;
+    }
+
+    function renderResult(p, saved) {
+      currentResultId = saved ? p.id : null;
+      let r;
+      try { r = cachedCalc(p); } catch (e) { $('view-result').innerHTML = `<div class="card"><p class="err">${esc(e.message)}</p></div>`; return; }
+      const ds = r.pillars.day.stem;
+      const dm = T.dayMaster[ds];
+      const labels = { hour: '시주', day: '일주', month: '월주', year: '년주' };
+
+      const cols = r.details.map(d => {
+        if (d.empty) return `<div class="pcol"><div class="plabel">${labels[d.key]}</div><div class="pgod">&nbsp;</div><div class="pchar empty">?</div><div class="pchar empty">?</div><div class="pgod">시간 모름</div></div>`;
+        return `<div class="pcol ${d.key === 'day' ? 'me' : ''}">
+          <div class="plabel">${labels[d.key]}</div>
+          <div class="pgod">${d.stemGod}</div>
+          ${charBox('stem', d.stem)}
+          ${charBox('branch', d.branch)}
+          <div class="pgod">${d.branchGod}</div>
+          <div class="phidden">${d.hidden.map(h => S.STEMS[h]).join(' ')}</div>
+          <div class="pstage">${d.stage}</div>
+        </div>`;
+      }).join('');
+
+      const max = Math.max(...r.counts, 1);
+      const bars = r.counts.map((c, i) => `<div class="el-bar"><span class="t-${i}"><b>${S.ELEMENTS_HANJA[i]}</b> ${S.ELEMENTS[i]}</span><div class="el-track"><div class="el-fill el-${i}" style="width:${c / max * 100}%"></div></div><b>${c}</b></div>`).join('');
+      const elNotes = [];
+      r.counts.forEach((c, i) => { if (c >= 3) elNotes.push(T.elementExcess[i]); if (c === 0) elNotes.push(T.elementLack[i]); });
+      if (!elNotes.length) elNotes.push('다섯 가지 기운이 고르게 퍼져 있어 어느 한쪽으로 치우치지 않는 편이에요.');
+
+      const godsSorted = Object.entries(r.godCounts).sort((a, b) => b[1] - a[1]);
+      const topGods = godsSorted.slice(0, 2).map(([g]) => g);
+      const lk = T.lucky[r.luckyEl];
+
+      const lunarText = r.lunar ? `음력 ${r.lunar.y}.${r.lunar.isLeap ? '윤' : ''}${r.lunar.m}.${r.lunar.d}` : '';
+      const timeNote = !r.timeKnown ? '시간 모름 (시주 제외)' :
+        (p.correct !== false ? `${pad(r.clock.h)}:${pad(r.clock.m)} → 보정 ${pad(r.correctedTime.h)}:${pad(r.correctedTime.m)}${r.offset.dst ? ' (서머타임 반영)' : ''}` : `${pad(r.clock.h)}:${pad(r.clock.m)} (보정 안 함)`);
+
+      const { age, cur } = currentDaewoon(r);
+      const dws = r.daewoon.list.map(d => `<div class="dw ${cur && cur.age === d.age ? 'now' : ''}"><div class="age">${d.age}세~</div><div class="ch"><span class="t-${S.STEM_EL[d.stem]}">${S.STEMS[d.stem]}</span><span class="t-${S.BRANCH_EL[d.branch]}">${S.BRANCHES[d.branch]}</span></div><div class="gd">${d.stemGod}<br>${d.branchGod}</div></div>`).join('');
+
+      const thisYear = new Date().getFullYear();
+      const showNext = new Date().getMonth() >= 10; // 11월부터 내년 운세도 함께
+
+      $('view-result').innerHTML = `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <h2 style="margin:0">${esc(p.name)}님의 사주</h2>
+            <button class="btn sm ghost" onclick="${saved ? `openEditForm('${p.id}')` : `switchView('input')`}">${saved ? '수정' : '다시 입력'}</button>
+          </div>
+          <dl class="info-grid" style="margin-top:10px">
+            <dt>생년월일</dt><dd>양력 ${r.solar.y}.${r.solar.m}.${r.solar.d} · ${lunarText}</dd>
+            <dt>태어난 시간</dt><dd>${timeNote}</dd>
+            <dt>띠 · 성별</dt><dd>${S.pillarName(r.pillars.year)}년 ${r.animal}띠 · ${p.gender === 'M' ? '남성' : '여성'}</dd>
+          </dl>
+          <div class="pillar-table">${cols}</div>
+          <p class="muted small" style="margin-top:8px">위 칸: 천간 · 아래 칸: 지지 · 작은 글씨: 십성, 지장간, 12운성. 보라색 테두리가 <b>나(일간)</b>예요.</p>
+          ${saved ? '' : `<button class="btn block" style="margin-top:12px" onclick="saveDraft()">📒 저장하기</button>`}
+        </div>
+
+        <div class="card">
+          <h2>🌱 타고난 성격 · ${dm.title}</h2>
+          <p>${dm.body}</p>
+          <div class="kv"><b>강점</b><span>${dm.good}</span><b>조심할 점</b><span>${dm.care}</span></div>
+          <h3>일주 ${S.pillarName(r.pillars.day)}(${S.pillarHanja(r.pillars.day)})</h3>
+          <p>나를 받치는 자리(일지)에 <b>${r.details[1].branchGod}</b>의 기운이 있어요. ${T.tenGod[r.details[1].branchGod].body}</p>
+        </div>
+
+        <div class="card">
+          <h2>☯ 오행 분포</h2>
+          <div class="el-bars">${bars}</div>
+          ${elNotes.map(t => `<p>${t}</p>`).join('')}
+        </div>
+
+        <div class="card">
+          <h2>⚖️ 사주의 힘 · ${r.strength}</h2>
+          <p>${T.strength[r.strength]}</p>
+          <h3>나에게 힘이 되는 기운: <span class="t-${r.luckyEl}">${S.ELEMENTS[r.luckyEl]}(${S.ELEMENTS_HANJA[r.luckyEl]})</span></h3>
+          <div class="kv">
+            <b>행운의 색</b><span>${lk.color}</span>
+            <b>좋은 방향</b><span>${lk.direction}</span>
+            <b>행운 숫자</b><span>${lk.numbers}</span>
+            <b>음식</b><span>${lk.taste}</span>
+            <b>추천 활동</b><span>${lk.action}</span>
+          </div>
+          <p class="muted small" style="margin-top:8px">사주의 강약과 부족한 오행으로 간단히 고른 기운이에요. 정밀한 용신 판단과는 다를 수 있어요.</p>
+        </div>
+
+        <div class="card">
+          <h2>🔮 내 안의 두드러진 기운</h2>
+          ${topGods.map(g => `<h3>${g} <span class="muted small">· ${T.tenGod[g].short}</span></h3><p>${T.tenGod[g].body} <span class="muted">${T.tenGod[g].care}</span></p>`).join('')}
+          <div style="margin-top:8px">${godsSorted.map(([g, c]) => `<span class="pill">${g} ${c}</span>`).join('')}</div>
+        </div>
+
+        <div class="card">
+          <h2>🧭 대운 (10년마다 바뀌는 큰 흐름)</h2>
+          <p class="muted small">${r.daewoon.forward ? '순행' : '역행'} · ${r.daewoon.startAge}세부터 시작 (지금 한국 나이 ${age}세)</p>
+          <div class="dw-scroll">${dws}</div>
+          ${cur ? `<p><b>지금은 ${cur.age}세 대운 ${S.pillarName(cur)}(${S.pillarHanja(cur)})</b> · ${T.daewoonShort[cur.stemGod]}예요. ${T.tenGod[cur.stemGod].body}</p>` : `<p>아직 첫 대운이 시작되기 전이에요.</p>`}
+        </div>
+
+        <div class="card">
+          <h2>📅 해마다의 운세</h2>
+          ${yearCard(thisYear, r)}
+          ${showNext ? yearCard(thisYear + 1, r) : ''}
+        </div>
+
+        ${saved ? `<div class="row" style="margin-bottom:12px">
+          <button class="btn line" onclick="setMainProfile('${p.id}')">${Store.mainId() === p.id ? '⭐ 대표 사주' : '☆ 대표로 설정'}</button>
+          <button class="btn danger" onclick="deleteProfile('${p.id}')">삭제</button>
+        </div>` : ''}
+      `;
+      const now = $('view-result').querySelector('.dw.now');
+      if (now) requestAnimationFrame(() => { now.parentElement.scrollLeft = Math.max(0, now.offsetLeft - now.parentElement.offsetLeft - 8); });
+    }
+    window.saveDraft = async function () {
+      if (!draftProfile) return;
+      const p = draftProfile; draftProfile = null;
+      const first = Store.list().length === 0;
+      await Store.save(p);
+      if (first) Store.setMain(p.id);
+      toast(Store.user ? '저장했어요. 다른 기기에서도 볼 수 있어요.' : '이 폰에 저장했어요.');
+      renderResult(p, true);
+    };
+    window.showProfile = function (id) {
+      const p = Store.get(id); if (!p) return;
+      renderResult(p, true); switchView('result');
+    };
+    window.setMainProfile = function (id) {
+      Store.setMain(id); toast('대표 사주로 정했어요. 오늘 탭에 표시돼요.');
+      rerender(); if (currentView === 'result') { const p = Store.get(id); if (p) renderResult(p, true); }
+    };
+    window.deleteProfile = async function (id) {
+      const p = Store.get(id); if (!p) return;
+      if (!confirm(`${p.name}님의 사주를 삭제할까요?`)) return;
+      await Store.remove(id); toast('삭제했어요.'); switchView('list');
+    };
+
+    // ---------- 오늘의 운세 ----------
+    let dayOffset = 0;
+    window.shiftDay = function (n) { dayOffset = n === 0 ? 0 : dayOffset + n; renderHome(); };
+    window.pickMain = function (id) { Store.setMain(id); renderHome(); };
+    function renderHome() {
+      const el = $('view-home');
+      const list = Store.list();
+      const main = Store.main();
+      if (!main) {
+        el.innerHTML = `<div class="card empty-state"><div class="big">🌙</div><h2>내 사주를 먼저 입력해 주세요</h2><p class="muted">생년월일시를 입력하면 사주 풀이와 함께<br>매일 바뀌는 오늘의 운세를 볼 수 있어요.</p><button class="btn" style="margin-top:12px" onclick="openNewForm()">사주 입력하기</button></div>
+        ${Store.user ? '' : `<div class="card"><p class="muted small" style="margin:0">이미 저장한 사주가 있다면 <a href="#" onclick="switchView('my');return false">로그인</a>해서 불러오세요.</p></div>`}`;
+        return;
+      }
+      let r; try { r = cachedCalc(main); } catch (e) { el.innerHTML = `<div class="card"><p class="err">${esc(e.message)}</p></div>`; return; }
+      const now = new Date(); now.setDate(now.getDate() + dayOffset);
+      const y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
+      const dp = S.dayPillarForDate(y, m, d);
+      const ds = r.pillars.day.stem;
+      const god = S.tenGod(ds, dp.stem);
+      const info = T.daily[god];
+      const rel = S.branchRelation(dp.branch, r.pillars.day.branch);
+      let score = info.score + (rel === '합' ? 6 : rel === '충' ? -10 : 0);
+      if (S.STEM_EL[dp.stem] === r.luckyEl || S.BRANCH_EL[dp.branch] === r.luckyEl) score += 5;
+      score = Math.max(40, Math.min(98, score));
+      const stars = Math.round(score / 20);
+      const week = ['일', '월', '화', '수', '목', '금', '토'][now.getDay()];
+      const dayLabel = dayOffset === 0 ? '오늘' : dayOffset === 1 ? '내일' : dayOffset === -1 ? '어제' : `${m}월 ${d}일`;
+      const lk = T.lucky[r.luckyEl];
+      const others = list.length > 1 ? `<div class="card"><h2>다른 사람 운세 보기</h2><div>${list.map(p => `<button class="btn sm ${p.id === main.id ? '' : 'ghost'}" style="margin:0 6px 6px 0" onclick="pickMain('${p.id}')">${esc(p.name)}</button>`).join('')}</div></div>` : '';
+
+      el.innerHTML = `
+        <div class="today-hero">
+          <div class="date-nav">
+            <button onclick="shiftDay(-1)" aria-label="이전 날">‹</button>
+            <span onclick="shiftDay(0)" style="cursor:pointer">${y}.${pad(m)}.${pad(d)} (${week}) · ${S.pillarName(dp)}(${S.pillarHanja(dp)})일</span>
+            <button onclick="shiftDay(1)" aria-label="다음 날">›</button>
+          </div>
+          <div class="who">${esc(main.name)}님의 ${dayLabel} 운세</div>
+          <div class="ttl">${info.title}</div>
+          <div class="score"><b>${score}</b><span>점</span><span class="stars">${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span></div>
+          <p>${info.body}</p>
+          ${rel ? `<p>${T.relation[rel]}</p>` : ''}
+          <div class="chip-row"><span class="chip">오늘의 기운 · ${god}</span><span class="chip">행운의 색 · ${lk.color.split(' · ')[0]}</span><span class="chip">행운 숫자 · ${lk.numbers}</span></div>
+        </div>
+        <div class="card">
+          <h2>${esc(main.name)}님 한눈에 보기</h2>
+          <p style="margin:0 0 8px"><b>${T.dayMaster[ds].title}</b> · ${r.strength} · ${r.animal}띠</p>
+          <div style="display:flex;gap:6px;justify-content:center;margin:8px 0">
+            ${['hour', 'day', 'month', 'year'].map(k => r.pillars[k] ? `<div style="text-align:center">${charBox('stem', r.pillars[k].stem)}${charBox('branch', r.pillars[k].branch)}</div>` : `<div style="text-align:center"><div class="pchar empty">?</div><div class="pchar empty">?</div></div>`).join('')}
+          </div>
+          <button class="btn block ghost" onclick="showProfile('${main.id}')">전체 사주 풀이 보기</button>
+        </div>
+        ${others}
+      `;
+    }
+
+    // ---------- 저장 목록 ----------
+    function renderList() {
+      const el = $('view-list');
+      const list = Store.list();
+      const note = Store.user
+        ? (Store.cloudError ? `<div class="sync-note warn">⚠️ ${esc(Store.cloudError)}</div>` : `<div class="sync-note">☁️ ${esc(Store.user.email)} 계정에 저장돼요. 다른 기기에서도 같은 목록이 보여요.</div>`)
+        : `<div class="sync-note">📱 지금은 이 폰에만 저장돼요. <a href="#" onclick="switchView('my');return false">로그인</a>하면 계정에 보관돼요.</div>`;
+      if (!list.length) {
+        el.innerHTML = `<div class="card">${note}<div class="empty-state"><div class="big">📒</div><p class="muted">저장한 사주가 없어요.<br>가족, 친구의 사주도 저장해 두고 볼 수 있어요.</p><button class="btn" onclick="openNewForm()">사주 추가하기</button></div></div>`;
+        return;
+      }
+      const mainId = (Store.main() || {}).id;
+      el.innerHTML = `<div class="card">${note}
+        <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">저장 목록 (${list.length})</h2><button class="btn sm" onclick="openNewForm()">+ 추가</button></div>
+        <div style="margin-top:6px">${list.map(p => {
+          let r = null; try { r = cachedCalc(p); } catch (e) {}
+          const ds = r ? r.pillars.day.stem : 0;
+          return `<div class="person" onclick="showProfile('${p.id}')">
+            <div class="avatar el-${S.STEM_EL[ds]}">${r ? S.STEMS[ds] : '?'}</div>
+            <div class="meta"><div class="nm">${esc(p.name)}</div><div class="sub">${birthText(p)}${r ? ' · ' + S.pillarName(r.pillars.day) + '일주 · ' + r.animal + '띠' : ''}</div></div>
+            <button class="star-btn ${p.id === mainId ? 'on' : ''}" title="대표 사주" onclick="event.stopPropagation();setMainProfile('${p.id}')">★</button>
+          </div>`;
+        }).join('')}</div>
+        <p class="muted small" style="margin-bottom:0">★ 대표 사주는 '오늘' 탭에 운세가 표시돼요.</p>
+      </div>`;
+    }
+
+    // ---------- 내 정보 / 로그인 ----------
+    let authMode = 'login';
+    window.setAuthMode = function (m) { authMode = m; renderMy(); };
+    function renderMy() {
+      const el = $('view-my');
+      const cloud = window.SajuCloud;
+      if (!cloud) {
+        el.innerHTML = `<div class="card"><h2>내 정보</h2><p class="muted">로그인 기능을 불러오는 중이에요. 인터넷 연결을 확인해 주세요. 로그인 없이도 사주 보기와 저장은 이 폰에서 쓸 수 있어요.</p></div>`;
+        return;
+      }
+      if (Store.user) {
+        el.innerHTML = `<div class="card"><h2>내 정보</h2>
+          <p><b>${esc(Store.user.email)}</b></p>
+          <p class="muted">저장한 사주 ${Store.list().length}개가 계정에 보관되어 있어요.</p>
+          ${Store.cloudError ? `<div class="sync-note warn">⚠️ ${esc(Store.cloudError)}</div>` : ''}
+          <button class="btn line block" onclick="doLogout()">로그아웃</button>
+        </div>`;
+        return;
+      }
+      const isSignup = authMode === 'signup';
+      el.innerHTML = `<div class="card">
+        <h2>${isSignup ? '회원가입' : '로그인'}</h2>
+        <p class="muted small">로그인하면 저장한 사주를 계정에 보관하고 다른 기기에서도 볼 수 있어요. 이 폰에 저장해 둔 사주는 로그인할 때 계정으로 옮겨져요.</p>
+        <form onsubmit="doAuth(event)">
+          <div class="field"><label class="lbl" for="a-email">이메일</label><input type="email" id="a-email" required autocomplete="email" /></div>
+          <div class="field"><label class="lbl" for="a-pw">비밀번호${isSignup ? ' (6자 이상)' : ''}</label><input type="password" id="a-pw" required minlength="6" autocomplete="${isSignup ? 'new-password' : 'current-password'}" /></div>
+          <button class="btn block" type="submit">${isSignup ? '가입하기' : '로그인'}</button>
+          <p class="err" id="a-error"></p>
+        </form>
+        <div class="row" style="margin-top:4px">
+          <button class="btn line sm" onclick="setAuthMode('${isSignup ? 'login' : 'signup'}')">${isSignup ? '이미 계정이 있어요' : '처음이에요 (회원가입)'}</button>
+          ${isSignup ? '' : `<button class="btn line sm" onclick="doReset()">비밀번호 찾기</button>`}
+        </div>
+      </div>`;
+    }
+    window.doAuth = async function (e) {
+      e.preventDefault();
+      const email = $('a-email').value.trim(), pw = $('a-pw').value;
+      $('a-error').textContent = '';
+      try {
+        if (authMode === 'signup') await window.SajuCloud.signUp(email, pw);
+        else await window.SajuCloud.signIn(email, pw);
+        toast('로그인했어요.');
+        switchView('home');
+      } catch (err) { $('a-error').textContent = window.SajuCloud.errorMessage(err); }
+    };
+    window.doReset = async function () {
+      const email = ($('a-email') || {}).value;
+      if (!email) { $('a-error').textContent = '이메일을 먼저 입력해 주세요.'; return; }
+      try { await window.SajuCloud.reset(email.trim()); toast('비밀번호 재설정 메일을 보냈어요.'); }
+      catch (err) { $('a-error').textContent = window.SajuCloud.errorMessage(err); }
+    };
+    window.doLogout = async function () { await window.SajuCloud.signOut(); toast('로그아웃했어요.'); };
+    window.addEventListener('cloud-ready', () => { if (currentView === 'my') renderMy(); });
+
+    // ---------- 홈 화면 추가 안내 ----------
+    const standalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+    window.dismissIosTip = function () { $('ios-install-tip').style.display = 'none'; try { localStorage.setItem('saju_ios_tip_dismissed', '1'); } catch (e) {} };
+    window.dismissAndroidTip = function () { $('android-install-tip').style.display = 'none'; try { localStorage.setItem('saju_android_tip_dismissed', '1'); } catch (e) {} };
+    (function () {
+      try {
+        const ua = navigator.userAgent || '';
+        const isIos = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//.test(ua);
+        if (isIos && isSafari && !standalone && localStorage.getItem('saju_ios_tip_dismissed') !== '1') $('ios-install-tip').style.display = 'block';
+      } catch (e) {}
+    })();
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault(); deferredPrompt = e;
+      try { if (localStorage.getItem('saju_android_tip_dismissed') !== '1') $('android-install-tip').style.display = 'block'; } catch (err) {}
+    });
+    window.installApp = async function () {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice.catch(() => null);
+      deferredPrompt = null; $('android-install-tip').style.display = 'none';
+    };
+    window.addEventListener('appinstalled', () => { $('android-install-tip').style.display = 'none'; });
+
+    // ---------- 시작 ----------
+    setupForm();
+    renderHome();
+
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' })
+          .then(reg => console.log('[PWA] 서비스 워커 등록 완료:', reg.scope))
+          .catch(err => console.warn('[PWA] 서비스 워커 등록 실패:', err));
+      });
+    }
+  })();
+  </script>
+
+  <!-- Firebase: 위렌트와 같은 프로젝트(werental-db)의 이메일 로그인 사용. 저장 위치: saju_users/{uid}/profiles/{id} -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+    import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCZQ3Hp673F_ExikPKGXvsbVH1hu-ap8Iw",
+      authDomain: "werental-db.firebaseapp.com",
+      projectId: "werental-db",
+      storageBucket: "werental-db.firebasestorage.app",
+      messagingSenderId: "164848833061",
+      appId: "1:164848833061:web:86ce7aff18b02ac02fe5cc",
+      measurementId: "G-PEJENBB842"
+    };
+
+    const app = initializeApp(firebaseConfig, 'saju');
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+    const profilesOf = uid => collection(db, 'saju_users', uid, 'profiles');
+    let unsub = null;
+
+    const messages = {
+      'auth/email-already-in-use': '이미 가입된 이메일이에요. 로그인해 주세요.',
+      'auth/invalid-email': '이메일 형식이 올바르지 않아요.',
+      'auth/weak-password': '비밀번호는 6자 이상 입력해 주세요.',
+      'auth/invalid-credential': '이메일 또는 비밀번호가 일치하지 않아요.',
+      'auth/user-not-found': '이메일 또는 비밀번호가 일치하지 않아요.',
+      'auth/wrong-password': '이메일 또는 비밀번호가 일치하지 않아요.',
+      'auth/too-many-requests': '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.',
+      'auth/network-request-failed': '네트워크 오류예요. 연결을 확인해 주세요.'
+    };
+    const clean = p => JSON.parse(JSON.stringify(p));
+
+    window.SajuCloud = {
+      signIn: (e, p) => signInWithEmailAndPassword(auth, e, p),
+      signUp: (e, p) => createUserWithEmailAndPassword(auth, e, p),
+      signOut: () => signOut(auth),
+      reset: e => sendPasswordResetEmail(auth, e),
+      save: p => setDoc(doc(profilesOf(auth.currentUser.uid), p.id), clean(p)),
+      remove: id => deleteDoc(doc(profilesOf(auth.currentUser.uid), id)),
+      errorMessage: err => messages[err && err.code] || '처리 중 오류가 발생했어요.'
+    };
+    window.dispatchEvent(new Event('cloud-ready'));
+
+    onAuthStateChanged(auth, async user => {
+      if (unsub) { unsub(); unsub = null; }
+      if (!user) { window.onCloudChange({ user: null, profiles: null }); return; }
+      const u = { uid: user.uid, email: user.email || '' };
+      window.onCloudChange({ user: u, profiles: [] });
+
+      // 이 폰에만 있던 사주를 계정으로 옮기기
+      const store = window.SajuStore;
+      const local = store.local();
+      if (local.length) {
+        try {
+          await Promise.all(local.map(p => setDoc(doc(profilesOf(user.uid), p.id), clean(p))));
+          store.setLocal([]);
+          window.toast(`이 폰의 사주 ${local.length}개를 계정으로 옮겼어요.`);
+        } catch (e) { console.warn('migrate failed', e); }
+      }
+
+      unsub = onSnapshot(profilesOf(user.uid),
+        snap => window.onCloudChange({ user: u, profiles: snap.docs.map(d => d.data()) }),
+        err => {
+          console.warn(err);
+          const msg = err.code === 'permission-denied'
+            ? '클라우드 저장 권한이 없어요. Firebase 보안 규칙에 saju_users 규칙을 추가해야 해요. 그동안은 이 폰에 저장돼요.'
+            : '클라우드 연결에 문제가 있어요. 그동안은 이 폰에 저장돼요.';
+          window.onCloudChange({ user: u, profiles: null, error: msg });
+        });
+    });
+  </script>
+</body>
+</html>

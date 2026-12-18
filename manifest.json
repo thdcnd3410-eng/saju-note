@@ -1,0 +1,17 @@
+{
+  "name": "사주노트 - 내 사주와 오늘의 운세",
+  "short_name": "사주노트",
+  "description": "생년월일시로 보는 사주팔자 풀이와 매일의 운세",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f3fa",
+  "theme_color": "#4c1d95",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
