@@ -70,6 +70,40 @@ window.SajuTarot = (function () {
       love: '결실을 맺는 사랑', work: '목표 달성, 해외·확장', money: '목표 금액 도달', advice: '마무리하고 축하하기' }
   ];
 
+  // ---------- 마이너 아르카나 56장: 4가지 수트 × 14장 ----------
+  const SUITS = [
+    { name: '완드', en: 'Wands', sym: '🔥', area: '일과 열정', short: '열정', love: '설렘과 적극성', work: '추진력과 도전', money: '활동으로 버는 돈' },
+    { name: '컵', en: 'Cups', sym: '🏆', area: '감정과 관계', short: '마음', love: '마음의 교류', work: '함께 일하는 사람', money: '마음이 가는 소비' },
+    { name: '소드', en: 'Swords', sym: '🗡️', area: '생각과 결단', short: '판단', love: '솔직한 대화', work: '분석과 결정', money: '냉정한 계산' },
+    { name: '펜타클', en: 'Pentacles', sym: '🪙', area: '돈과 현실', short: '현실', love: '안정과 책임', work: '꾸준한 성과', money: '재물과 저축' }
+  ];
+  const RANKS = [
+    { no: 'A', ko: '에이스', en: 'Ace', key: '시작 · 씨앗 · 기회', up: '{area}에서 새로운 시작의 씨앗을 받아요. 지금 잡으면 크게 자라요.', rev: '{area}의 기회가 왔지만 망설이고 있어요. 준비가 되면 다시 와요.', adv: '새로 시작하기' },
+    { no: '2', ko: '2', en: 'Two', key: '선택 · 균형 · 동반', up: '{area}에서 두 가지 사이의 균형을 잡을 때예요. 함께할 짝을 만나기도 해요.', rev: '{area}에서 결정을 미루느라 흔들려요. 하나를 고르세요.', adv: '둘 중 하나 고르기' },
+    { no: '3', ko: '3', en: 'Three', key: '성장 · 협력 · 확장', up: '{area}가 한 단계 커져요. 사람들과 힘을 합치면 성과가 보여요.', rev: '{area}에서 손발이 안 맞아요. 역할을 다시 나누세요.', adv: '도움 청하기' },
+    { no: '4', ko: '4', en: 'Four', key: '안정 · 휴식 · 기반', up: '{area}의 기반이 단단해져요. 잠시 쉬며 다진 것을 지키세요.', rev: '{area}에서 너무 움켜쥐거나 지루해졌어요. 변화를 조금 주세요.', adv: '지금 가진 것 점검하기' },
+    { no: '5', ko: '5', en: 'Five', key: '갈등 · 상실 · 시험', up: '{area}에 부딪힘이나 아쉬움이 생겨요. 시험을 통과하면 더 강해져요.', rev: '{area}의 갈등이 풀리기 시작해요. 먼저 손을 내밀어 보세요.', adv: '다툼보다 대화' },
+    { no: '6', ko: '6', en: 'Six', key: '회복 · 나눔 · 진전', up: '{area}가 회복되고 앞으로 나아가요. 주고받는 마음이 흐름을 살려요.', rev: '{area}에서 주고받는 균형이 깨졌어요. 기대를 조금 내려놓으세요.', adv: '먼저 베풀기' },
+    { no: '7', ko: '7', en: 'Seven', key: '도전 · 인내 · 고민', up: '{area}에서 버티고 지켜 내야 할 때예요. 쉽게 물러서지 마세요.', rev: '{area}에서 지치고 헷갈려요. 우선순위를 다시 정하세요.', adv: '끝까지 버티기' },
+    { no: '8', ko: '8', en: 'Eight', key: '속도 · 몰입 · 변화', up: '{area}가 빠르게 움직여요. 몰입하면 실력이 쑥 늘어요.', rev: '{area}에서 제자리걸음이에요. 방법을 바꿔 보세요.', adv: '한 가지에 몰입하기' },
+    { no: '9', ko: '9', en: 'Nine', key: '결실 직전 · 만족 · 경계', up: '{area}의 결실이 거의 다 왔어요. 지금까지의 노력에 스스로 만족해도 좋아요.', rev: '{area}에서 걱정이 앞서요. 상상보다 현실은 괜찮아요.', adv: '스스로 칭찬하기' },
+    { no: '10', ko: '10', en: 'Ten', key: '완성 · 마무리 · 무게', up: '{area}가 한 바퀴를 완성해요. 마무리하고 다음을 준비하세요.', rev: '{area}의 짐이 너무 무거워요. 내려놓을 것을 고르세요.', adv: '짐 하나 내려놓기' },
+    { no: 'P', ko: '시종', en: 'Page', key: '소식 · 배움 · 호기심', up: '{area}에 관한 반가운 소식이나 배울 기회가 와요. 호기심을 따라가세요.', rev: '{area}에서 미숙함이 드러나요. 서두르지 말고 배우세요.', adv: '새로운 것 배우기' },
+    { no: 'N', ko: '기사', en: 'Knight', key: '행동 · 추진 · 이동', up: '{area}를 향해 힘차게 달려 나가는 때예요. 행동이 답이에요.', rev: '{area}에서 속도만 내다 방향을 잃었어요. 잠시 멈추세요.', adv: '바로 움직이기' },
+    { no: 'Q', ko: '여왕', en: 'Queen', key: '포용 · 성숙 · 배려', up: '{area}를 성숙하게 다루는 힘이 있어요. 따뜻한 배려가 사람을 모아요.', rev: '{area}에서 감정이 예민해졌어요. 나부터 돌보세요.', adv: '부드럽게 품어 주기' },
+    { no: 'K', ko: '왕', en: 'King', key: '통솔 · 책임 · 권위', up: '{area}를 이끄는 리더의 자리에 서요. 책임지는 만큼 인정받아요.', rev: '{area}에서 고집과 통제가 지나쳐요. 남의 의견도 들으세요.', adv: '책임지고 결정하기' }
+  ];
+  const josa = w => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c % 28 !== 0 ? '이' : '가'; };
+  SUITS.forEach(s => RANKS.forEach(r => {
+    const fill = t => t.replace('{area}가', s.area + josa(s.area)).replace('{area}', s.area);
+    CARDS.push({
+      no: r.no, name: `${s.name} ${r.ko}`, en: `${r.en} of ${s.en}`, sym: s.sym, key: r.key, minor: true,
+      up: fill(r.up), rev: fill(r.rev),
+      love: `${s.love} — ${r.key.split(' · ')[0]}의 흐름`, work: `${s.work} — ${r.key.split(' · ')[0]}의 흐름`, money: `${s.money} — ${r.key.split(' · ')[0]}의 흐름`,
+      advice: `${s.short}을 담아 ${r.adv}`
+    });
+  }));
+
   function shuffle(seed) {
     const idx = CARDS.map((_, i) => i);
     let s = seed || Math.floor(Math.random() * 1e9);

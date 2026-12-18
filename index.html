@@ -266,6 +266,30 @@
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .install-tip { display: none; background: rgba(233,196,106,.1); border: 1px solid var(--line); color: var(--gold2); border-radius: 14px; padding: 11px 13px; font-size: 13px; line-height: 1.55; margin-bottom: 12px; }
     .install-tip button.x { margin-left: 6px; background: none; border: none; color: var(--muted); text-decoration: underline; font-size: 12px; cursor: pointer; }
+    .tti-list { display: grid; gap: 8px; }
+    .tti { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: 16px; background: rgba(255,255,255,.035); border: 1px solid var(--line2); }
+    .tti.mine { border-color: var(--gold); background: rgba(233,196,106,.08); }
+    .tti .ani { font-size: 34px; text-align: center; line-height: 1.1; }
+    .tti .ani small { display: block; font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .tti .hd { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .tti .hd b { font-size: 15px; }
+    .tti .yrs { font-size: 11px; color: var(--dim); margin-top: 1px; }
+    .tti p { margin: 5px 0 0; font-size: 13.5px; line-height: 1.6; }
+    .search { width: 100%; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text); }
+    .search::placeholder { color: var(--dim); }
+    .dream { padding: 12px 0; border-bottom: 1px solid var(--line2); }
+    .dream:last-child { border-bottom: none; }
+    .dream .hd { display: flex; align-items: center; gap: 8px; }
+    .dream .hd b { font-family: var(--serif); font-size: 17px; color: var(--gold2); }
+    .dream .alt { font-size: 11px; color: var(--dim); }
+    .luck { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin-left: auto; white-space: nowrap; }
+    .luck.l1 { background: rgba(74, 222, 128, .15); color: #86efac; } .luck.l0 { background: rgba(255,255,255,.08); color: var(--muted); } .luck.l-1 { background: rgba(251, 146, 60, .15); color: #fdba74; }
+    .season { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line2); }
+    .season:last-child { border-bottom: none; }
+    .season b { font-family: var(--serif); font-size: 17px; color: var(--gold2); }
+    .season b small { display: block; font-family: inherit; font-size: 11px; color: var(--dim); font-weight: 400; }
+    .season p { margin: 0; font-size: 13.5px; }
+    .back-link { background: none; border: none; color: var(--muted); font-size: 13px; padding: 4px 0; cursor: pointer; }
     .disclaimer { font-size: 11px; color: var(--dim); text-align: center; margin: 18px 0 8px; line-height: 1.7; }
   </style>
 </head>
@@ -341,6 +365,9 @@
     <section class="page-view" id="view-compat"></section>
     <section class="page-view" id="view-tarot"></section>
     <section class="page-view" id="view-my"></section>
+    <section class="page-view" id="view-newyear"></section>
+    <section class="page-view" id="view-tti"></section>
+    <section class="page-view" id="view-dream"></section>
 
     <p class="disclaimer">사주노트의 풀이는 전통 명리학과 타로 상징에 따른 참고용 해석이에요.<br />중요한 결정은 스스로의 판단으로 내려 주세요.</p>
   </main>
@@ -372,6 +399,7 @@
   <script src="./fortune.js"></script>
   <script src="./extra.js"></script>
   <script src="./tarot.js"></script>
+  <script src="./extra2.js"></script>
   <script src="./app.js"></script>
 
   <!-- Firebase: 위렌트와 같은 프로젝트(werental-db)의 이메일 로그인 사용. 저장 위치: saju_users/{uid}/profiles/{id} -->

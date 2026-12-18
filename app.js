@@ -1,7 +1,7 @@
 // 사주노트 화면 동작
 (function () {
   'use strict';
-  const S = window.Saju, T = window.SajuTexts, F = window.SajuFortune, X = window.SajuExtra, TAROT = window.SajuTarot;
+  const S = window.Saju, T = window.SajuTexts, F = window.SajuFortune, X = window.SajuExtra, TAROT = window.SajuTarot, X2 = window.SajuExtra2;
   const $ = id => document.getElementById(id);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad = n => String(n).padStart(2, '0');
@@ -94,13 +94,16 @@
   window.switchView = function (name) {
     currentView = name;
     document.querySelectorAll('.page-view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
-    const tab = (name === 'result' || name === 'input') ? 'saju' : name;
+    const tab = (name === 'result' || name === 'input') ? 'saju' : ['newyear', 'tti', 'dream'].includes(name) ? 'home' : name;
     document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     if (name === 'home') renderHome();
     if (name === 'saju') renderList();
     if (name === 'compat') renderCompat();
     if (name === 'tarot') renderTarot();
     if (name === 'my') renderMy();
+    if (name === 'newyear') renderNewYear();
+    if (name === 'tti') renderTti();
+    if (name === 'dream') renderDream();
     window.scrollTo(0, 0);
   };
   function rerender() {
@@ -108,6 +111,7 @@
     if (currentView === 'saju') renderList();
     if (currentView === 'compat') renderCompat();
     if (currentView === 'my') renderMy();
+    if (currentView === 'newyear') renderNewYear();
     if (currentView === 'result' && currentResultId) { const p = Store.get(currentResultId); if (p) renderResult(p, true); }
   }
   const needProfile = (msg) => `<div class="card empty-state">${moonArt()}<h2 style="justify-content:center">${msg}</h2><p class="muted">생년월일시를 입력하면 사주 풀이와 함께<br>오늘의 운세, 궁합을 볼 수 있어요.</p><button class="btn" style="margin-top:12px" onclick="openNewForm()">사주 입력하기</button></div>`;
@@ -420,7 +424,7 @@
     const list = Store.list(), main = Store.main();
     if (!main) {
       el.innerHTML = needProfile('내 사주를 먼저 입력해 주세요') + (Store.user ? '' : `<div class="card"><p class="muted small" style="margin:0">이미 저장한 사주가 있다면 <a href="#" onclick="switchView('my');return false">로그인</a>해서 불러오세요.</p></div>`) +
-        `<div class="quick-grid"><button class="quick" onclick="switchView('tarot')"><div class="q-ic">🃏</div><b>오늘의 타로</b><span>사주 없이도 볼 수 있어요</span></button><button class="quick" onclick="openNewForm()"><div class="q-ic">✍️</div><b>사주 입력</b><span>1분이면 충분해요</span></button></div>`;
+        `<div class="quick-grid"><button class="quick" onclick="switchView('tarot')"><div class="q-ic">🃏</div><b>오늘의 타로</b><span>사주 없이도 볼 수 있어요</span></button><button class="quick" onclick="switchView('tti')"><div class="q-ic">🐯</div><b>띠별 운세</b><span>오늘 내 띠의 운세</span></button><button class="quick" onclick="switchView('dream')"><div class="q-ic">💭</div><b>꿈해몽</b><span>어젯밤 꿈 찾아보기</span></button><button class="quick" onclick="openNewForm()"><div class="q-ic">✍️</div><b>사주 입력</b><span>1분이면 충분해요</span></button></div>`;
       return;
     }
     let t; try { t = todayData(main); } catch (e) { el.innerHTML = `<div class="card"><p class="err">${esc(e.message)}</p></div>`; return; }
@@ -429,6 +433,7 @@
     const dayLabel = dayOffset === 0 ? '오늘' : dayOffset === 1 ? '내일' : dayOffset === -1 ? '어제' : `${m}월 ${d}일`;
     const lk = T.lucky[r.luckyEl];
     const tarotToday = loadTarotToday();
+    syncMainToSW(main);
     el.innerHTML = `
       <div class="today-hero">
         <div class="date-nav">
@@ -462,8 +467,10 @@
       <div class="quick-grid" style="margin-bottom:12px">
         <button class="quick" onclick="switchView('tarot')"><div class="q-ic">🃏</div><b>오늘의 타로</b><span>${tarotToday ? TAROT.CARDS[tarotToday.i].name + ' 카드를 뽑았어요' : '카드 한 장으로 보는 하루'}</span></button>
         <button class="quick" onclick="switchView('compat')"><div class="q-ic">💞</div><b>궁합 보기</b><span>저장한 사람끼리 비교</span></button>
+        <button class="quick" onclick="switchView('newyear')"><div class="q-ic">🎊</div><b>신년운세</b><span>${new Date().getMonth() >= 10 ? new Date().getFullYear() + 1 : new Date().getFullYear()}년 한 해 흐름</span></button>
         <button class="quick" onclick="openMonths('${main.id}')"><div class="q-ic">🗓️</div><b>월별 운세</b><span>올해 12달 흐름</span></button>
-        <button class="quick" onclick="openNewForm()"><div class="q-ic">✍️</div><b>사주 추가</b><span>가족·친구 사주 저장</span></button>
+        <button class="quick" onclick="switchView('tti')"><div class="q-ic">🐯</div><b>띠별 운세</b><span>오늘 12띠 운세</span></button>
+        <button class="quick" onclick="switchView('dream')"><div class="q-ic">💭</div><b>꿈해몽</b><span>어젯밤 꿈 찾아보기</span></button>
       </div>
 
       <div class="card">
@@ -502,28 +509,56 @@
   }
 
   // ---------- 궁합 ----------
-  const compatState = { a: null, b: null };
+  const compatState = { a: null, b: null, temp: null, last: null };
+  const compatGet = id => id === '__temp' ? compatState.temp : Store.get(id);
+  function compatForm() {
+    const y = compatState.temp || { name: '', gender: 'M', calendar: 'solar', year: 1990, month: 1, day: 1, hour: null };
+    const opt = (n, from, to, sel, suf) => { let h = ''; for (let i = from; i <= to; i++) h += `<option value="${i}" ${i === +sel ? 'selected' : ''}>${i}${suf}</option>`; return h; };
+    let years = ''; for (let i = 2049; i >= 1900; i--) years += `<option value="${i}" ${i === +y.year ? 'selected' : ''}>${i}년</option>`;
+    let hours = `<option value="">시간 모름</option>`; for (let i = 0; i < 24; i++) hours += `<option value="${i}" ${y.hour !== null && i === +y.hour ? 'selected' : ''}>${pad(i)}시</option>`;
+    return `<div class="card"><h2>상대 직접 입력<span class="hz">저장되지 않아요</span></h2>
+      <form onsubmit="submitCompatTemp(event)">
+        <div class="field"><label class="lbl" for="c-name">이름</label><input type="text" id="c-name" maxlength="20" placeholder="예: 그 사람" value="${esc(y.name)}" /></div>
+        <div class="field"><div class="seg"><label><input type="radio" name="c-gender" value="F" ${y.gender === 'F' ? 'checked' : ''} /><span>여성</span></label><label><input type="radio" name="c-gender" value="M" ${y.gender === 'M' ? 'checked' : ''} /><span>남성</span></label></div></div>
+        <div class="field"><select class="sel" id="c-cal" aria-label="양력 음력"><option value="solar" ${y.calendar === 'solar' ? 'selected' : ''}>양력</option><option value="lunar" ${y.calendar === 'lunar' ? 'selected' : ''}>음력</option><option value="leap" ${y.calendar === 'leap' ? 'selected' : ''}>음력 윤달</option></select></div>
+        <div class="field row"><select class="sel" id="c-year" aria-label="년">${years}</select><select class="sel" id="c-month" aria-label="월">${opt(0, 1, 12, y.month, '월')}</select><select class="sel" id="c-day" aria-label="일">${opt(0, 1, 31, y.day, '일')}</select></div>
+        <div class="field"><select class="sel" id="c-hour" aria-label="태어난 시">${hours}</select></div>
+        <button class="btn block" type="submit">궁합 보기</button>
+        <p class="err" id="c-error"></p>
+      </form></div>`;
+  }
+  window.submitCompatTemp = function (e) {
+    e.preventDefault();
+    const hv = $('c-hour').value;
+    const p = { id: '__temp', name: $('c-name').value.trim() || '상대', gender: document.querySelector('input[name=c-gender]:checked').value, calendar: $('c-cal').value,
+      year: +$('c-year').value, month: +$('c-month').value, day: +$('c-day').value, hour: hv === '' ? null : +hv, minute: 0, city: '서울 서울', correct: true };
+    try { calcProfile(p); } catch (err) { $('c-error').textContent = err.message; return; }
+    compatState.temp = p; compatState.b = '__temp';
+    renderCompat();
+  };
   function renderCompat() {
     const el = $('view-compat'), list = Store.list();
     const head = `<h2 class="page-title">궁합<small>두 사람의 일간, 일지, 띠, 오행으로 보는 인연</small></h2>`;
-    if (list.length < 2) {
-      el.innerHTML = head + `<div class="card empty-state">${moonArt()}<p>궁합을 보려면 사주가 두 개 이상 저장되어 있어야 해요.<br><span class="muted">지금 ${list.length}개 저장되어 있어요.</span></p><button class="btn" onclick="openNewForm()">사주 추가하기</button></div>`;
-      return;
-    }
+    if (!list.length) { el.innerHTML = head + needProfile('내 사주를 먼저 입력해 주세요'); return; }
     const ids = list.map(p => p.id);
     if (!ids.includes(compatState.a)) compatState.a = (Store.main() || list[0]).id;
-    if (!ids.includes(compatState.b) || compatState.b === compatState.a) compatState.b = ids.find(i => i !== compatState.a);
-    const opts = sel => list.map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
-    const pa = Store.get(compatState.a), pb = Store.get(compatState.b);
+    const validB = id => (id === '__temp' && compatState.temp) || id === '__new' || (ids.includes(id) && id !== compatState.a);
+    if (!validB(compatState.b)) compatState.b = ids.find(i => i !== compatState.a) || '__new';
+    const optsA = list.map(p => `<option value="${p.id}" ${p.id === compatState.a ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+    const optsB = list.filter(p => p.id !== compatState.a).map(p => `<option value="${p.id}" ${p.id === compatState.b ? 'selected' : ''}>${esc(p.name)}</option>`).join('')
+      + (compatState.temp ? `<option value="__temp" ${compatState.b === '__temp' ? 'selected' : ''}>${esc(compatState.temp.name)} (직접 입력)</option>` : '')
+      + `<option value="__new" ${compatState.b === '__new' ? 'selected' : ''}>+ 생일 직접 입력</option>`;
+    const picker = `<div class="card"><div class="compat-pick">
+        <select class="sel" aria-label="첫 번째 사람" onchange="setCompat('a', this.value)">${optsA}</select>
+        <div class="heart">♥</div>
+        <select class="sel" aria-label="두 번째 사람" onchange="setCompat('b', this.value)">${optsB}</select>
+      </div>${compatState.b === '__temp' ? `<p style="text-align:right;margin:8px 0 0"><button class="btn sm ghost" onclick="setCompat('b','__new')">입력 내용 고치기</button></p>` : ''}</div>`;
+    if (compatState.b === '__new') { el.innerHTML = head + picker + compatForm(); return; }
+    const pa = compatGet(compatState.a), pb = compatGet(compatState.b);
     const ra = calc(pa), rb = calc(pb);
     const c = X.compat(ra, pa, rb, pb);
-    el.innerHTML = head + `
+    el.innerHTML = head + picker + `
       <div class="card">
-        <div class="compat-pick">
-          <select class="sel" aria-label="첫 번째 사람" onchange="setCompat('a', this.value)">${opts(compatState.a)}</select>
-          <div class="heart">♥</div>
-          <select class="sel" aria-label="두 번째 사람" onchange="setCompat('b', this.value)">${opts(compatState.b)}</select>
-        </div>
         <div class="duo">
           <div class="who2">${charBox('stem', ra.pillars.day.stem)}${esc(pa.name)}</div>
           <div class="compat-score"><div class="big">${c.score}</div><div class="lbl">${c.title}</div></div>
@@ -538,7 +573,7 @@
   }
   window.setCompat = (k, v) => {
     compatState[k] = v;
-    if (compatState.a === compatState.b) { const other = Store.list().find(p => p.id !== v); compatState[k === 'a' ? 'b' : 'a'] = other.id; }
+    if (k === 'a' && compatState.b === v) compatState.b = null;
     renderCompat();
   };
 
@@ -727,12 +762,163 @@
     }, '오늘의 타로');
   };
 
+  // ---------- 신년운세 ----------
+  const nyState = { year: null, pid: null };
+  function renderNewYear() {
+    const el = $('view-newyear'), list = Store.list();
+    const back = `<button class="back-link" onclick="switchView('home')">‹ 오늘로 돌아가기</button>`;
+    if (!list.length) { el.innerHTML = back + needProfile('신년운세를 보려면 사주가 필요해요'); return; }
+    const thisYear = new Date().getFullYear(), late = new Date().getMonth() >= 10;
+    if (!nyState.year) nyState.year = late ? thisYear + 1 : thisYear;
+    const p = (nyState.pid && Store.get(nyState.pid)) || Store.main();
+    const r = calc(p), d = X2.newYear(r, nyState.year, p.gender);
+    const years = late ? [thisYear, thisYear + 1] : [thisYear, thisYear + 1];
+    el.innerHTML = back + `
+      <h2 class="page-title">${d.year}년 신년운세<small>${esc(p.name)}님 · ${S.pillarName(d.yp)}(${S.pillarHanja(d.yp)})년 ${S.ANIMALS[d.yp.branch]}띠 해</small></h2>
+      <div class="tabs">${years.map(y => `<button class="tab ${y === nyState.year ? 'active' : ''}" onclick="setNyYear(${y})">${y}년</button>`).join('')}${list.length > 1 ? list.map(x => `<button class="tab ${x.id === p.id ? 'active' : ''}" onclick="setNyPerson('${x.id}')">${esc(x.name)}</button>`).join('') : ''}</div>
+      <div class="today-hero">
+        <div class="who">${d.year}년 총운</div>
+        <div class="ttl">${T.daewoonShort[d.god].replace('의 시기', '의 해')}</div>
+        <div class="score-row">
+          <div class="ring" style="--p:${d.score}"><div>${d.score}</div></div>
+          <div><div class="stars" style="font-size:18px">${starStr(Math.round(d.score / 20))}</div><div class="chip-row" style="margin-top:6px">${d.keywords.map(k => `<span class="chip gold">#${k}</span>`).join('')}</div></div>
+        </div>
+        <p style="margin-top:12px">${d.advice}</p>
+      </div>
+      <div class="card"><h2>한 해의 흐름</h2>${d.overall.map(t => `<p>${t}</p>`).join('')}</div>
+      <div class="card"><h2>계절별 운세</h2>${d.seasons.map(s => `<div class="season"><b>${s.name}<small>${s.range}</small></b><div><span class="stars" style="font-size:13px">${starStr(s.stars)}</span><p>${s.text}</p></div></div>`).join('')}</div>
+      <div class="card"><h2>좋은 달 · 조심할 달</h2>
+        <div class="kv"><b>좋은 달</b><span style="color:#86efac">${d.good.join(', ')}</span><b>조심할 달</b><span style="color:#fdba74">${d.bad.join(', ')}</span></div>
+        <p class="muted small" style="margin-top:10px">좋은 달에는 중요한 시작·계약·고백을, 조심할 달에는 무리한 결정을 피하고 건강을 챙기세요.</p>
+      </div>
+      <div class="card"><h2>분야별 한 해</h2>${d.areas.map(a => `<div class="season"><b style="font-size:15px">${a.icon} ${a.title.split('·')[0]}<small>${starStr(a.stars)}</small></b><p>${a.year}</p></div>`).join('')}</div>
+      <div class="card"><h2>올해의 행운</h2><div class="kv"><b>행운의 색</b><span>${d.lucky.color}</span><b>행운 숫자</b><span>${d.lucky.numbers}</span><b>좋은 방향</b><span>${d.lucky.direction}</span><b>추천 활동</b><span>${d.lucky.action}</span></div>
+        <button class="btn block ghost" style="margin-top:14px" onclick="shareNewYear()">신년운세 공유</button></div>`;
+    nyState.last = { d, p };
+  }
+  window.setNyYear = y => { nyState.year = y; renderNewYear(); };
+  window.setNyPerson = id => { nyState.pid = id; renderNewYear(); };
+  window.shareNewYear = function () {
+    const l = nyState.last; if (!l) return;
+    openShare((ctx, o) => {
+      ctx.fillStyle = '#cfc6ee'; ctx.font = `34px ${o.sans}`; ctx.fillText(`${l.p.name}님의 ${l.d.year}년 신년운세`, o.W / 2, 250);
+      ctx.fillStyle = '#fff8e6'; ctx.font = `700 70px ${o.serif}`; ctx.fillText(T.daewoonShort[l.d.god].replace('의 시기', '의 해'), o.W / 2, 380);
+      ctx.fillStyle = '#e9c46a'; ctx.font = `700 150px ${o.serif}`; ctx.fillText(String(l.d.score), o.W / 2, 580);
+      ctx.font = `46px ${o.sans}`; ctx.fillText(starStr(Math.round(l.d.score / 20)), o.W / 2, 650);
+      ctx.fillStyle = '#ece6fb'; ctx.font = `38px ${o.sans}`; o.wrap(ctx, l.d.advice, o.W / 2, 760, 860, 60, 3);
+      ctx.fillStyle = '#cfc6ee'; ctx.font = `34px ${o.sans}`; ctx.fillText(`좋은 달 ${l.d.good.join(', ')} · 행운 숫자 ${l.d.lucky.numbers}`, o.W / 2, 1000);
+      ctx.fillStyle = '#f4dc9c'; ctx.font = `700 38px ${o.sans}`; ctx.fillText(l.d.keywords.map(k => '#' + k).join('  '), o.W / 2, 1130);
+    }, '신년운세');
+  };
+
+  // ---------- 띠별 오늘의 운세 ----------
+  const ANIMAL_EMOJI = ['🐭', '🐮', '🐯', '🐰', '🐲', '🐍', '🐴', '🐑', '🐵', '🐔', '🐶', '🐷'];
+  let ttiOffset = 0;
+  window.shiftTti = n => { ttiOffset = n === 0 ? 0 : ttiOffset + n; renderTti(); };
+  function renderTti() {
+    const el = $('view-tti');
+    const now = new Date(); now.setDate(now.getDate() + ttiOffset);
+    const y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
+    const dp = S.dayPillarForDate(y, m, d);
+    const main = Store.main();
+    let mine = -1; try { if (main) mine = calc(main).pillars.year.branch; } catch (e) {}
+    const list = X2.tti(y, m, d);
+    if (mine >= 0) list.sort((a, b) => (b.b === mine) - (a.b === mine));
+    const label = ttiOffset === 0 ? '오늘' : ttiOffset === 1 ? '내일' : ttiOffset === -1 ? '어제' : `${m}월 ${d}일`;
+    el.innerHTML = `<button class="back-link" onclick="switchView('home')">‹ 오늘로 돌아가기</button>
+      <h2 class="page-title">띠별 ${label}의 운세<small>${y}.${pad(m)}.${pad(d)} · ${S.pillarName(dp)}(${S.pillarHanja(dp)})일 · 일진과 띠의 어울림으로 봐요</small></h2>
+      <div class="row" style="margin-bottom:12px"><button class="btn line sm" onclick="shiftTti(-1)">‹ 어제</button><button class="btn line sm" onclick="shiftTti(0)">오늘</button><button class="btn line sm" onclick="shiftTti(1)">내일 ›</button></div>
+      <div class="tti-list">${list.map(t => `<div class="tti ${t.b === mine ? 'mine' : ''}">
+        <div class="ani">${ANIMAL_EMOJI[t.b]}<small>${t.animal}띠</small></div>
+        <div><div class="hd"><b>${t.animal}띠${t.b === mine ? ' <span class="pill gold">내 띠</span>' : ''}</b><span class="stars" style="font-size:13px">${starStr(t.stars)}</span></div>
+        <div class="yrs">${t.years.map(v => v + '년생').join(' · ')}</div>
+        <p>${t.text}</p><div class="yrs" style="margin-top:4px">행운의 색 · ${t.color}</div></div>
+      </div>`).join('')}</div>`;
+  }
+
+  // ---------- 꿈해몽 ----------
+  const dreamState = { q: '', cat: '전체' };
+  function renderDream() {
+    const el = $('view-dream');
+    el.innerHTML = `<button class="back-link" onclick="switchView('home')">‹ 오늘로 돌아가기</button>
+      <h2 class="page-title">꿈해몽<small>꿈에 나온 것을 검색해 보세요. 자주 꾸는 꿈 ${X2.dreamCount}가지를 담았어요.</small></h2>
+      <div class="card">
+        <input class="search" id="dream-q" type="search" placeholder="예: 돼지, 이빨, 물, 날다" value="${esc(dreamState.q)}" autocomplete="off" />
+        <div class="tabs" style="margin:12px 0 0">${X2.DREAM_CATS.map(c => `<button class="tab ${c === dreamState.cat ? 'active' : ''}" onclick="setDreamCat('${c}')">${c}</button>`).join('')}</div>
+      </div>
+      <div class="card" id="dream-results"></div>`;
+    $('dream-q').addEventListener('input', e => { dreamState.q = e.target.value; drawDreams(); });
+    drawDreams();
+  }
+  function drawDreams() {
+    const box = $('dream-results'); if (!box) return;
+    const res = X2.searchDreams(dreamState.q, dreamState.cat);
+    const luck = { 1: ['l1', '길몽'], 0: ['l0', '보통'], '-1': ['l-1', '주의'] };
+    box.innerHTML = res.length ? res.map(d => `<div class="dream"><div class="hd"><b>${d.k}</b><span class="alt">${esc(d.alt)}</span><span class="luck ${luck[d.luck][0]}">${luck[d.luck][1]}</span></div><p>${d.text}</p></div>`).join('')
+      : `<p class="muted" style="text-align:center">"${esc(dreamState.q)}"에 맞는 꿈을 찾지 못했어요.<br>비슷한 다른 낱말로 검색해 보세요.</p>`;
+  }
+  window.setDreamCat = c => { dreamState.cat = c; renderDream(); };
+
+  // ---------- 매일 아침 운세 알림 ----------
+  function syncMainToSW(main) {
+    if (!('caches' in window) || !main) return;
+    return caches.open('saju-data').then(c => c.put('./__main.json', new Response(JSON.stringify(main), { headers: { 'Content-Type': 'application/json' } }))).catch(() => {});
+  }
+  const notifyOn = () => { try { return localStorage.getItem('saju_notify') === '1'; } catch (e) { return false; } };
+  function notifyCard() {
+    const supported = 'Notification' in window && 'serviceWorker' in navigator;
+    if (!supported) return `<div class="card"><h2>매일 아침 운세 알림</h2><p class="muted">이 브라우저는 알림을 지원하지 않아요. 홈 화면에 추가한 앱에서 다시 열어 보세요.</p></div>`;
+    const perm = Notification.permission, on = notifyOn() && perm === 'granted';
+    return `<div class="card"><h2>매일 아침 운세 알림<span class="hz">${on ? '켜짐' : '꺼짐'}</span></h2>
+      <p class="small muted" style="margin-top:0">대표 사주의 오늘 운세를 하루 한 번 알림으로 보내 드려요.</p>
+      <p class="small muted">· 안드로이드 크롬에서 홈 화면에 추가한 앱이면 자동으로 와요. 다만 보내는 시각은 폰이 배터리 상황을 보고 정해서 매일 조금씩 달라요.<br>· 아이폰은 웹앱의 자동 알림을 막고 있어서, 앱을 열 때 오늘 운세가 바로 보이는 방식으로 대신해요.</p>
+      ${perm === 'denied' ? `<div class="sync-note warn">알림이 차단되어 있어요. 폰 설정 → 앱(또는 브라우저) → 알림에서 허용해 주세요.</div>` : ''}
+      <div class="row" style="margin-top:8px">
+        ${on ? `<button class="btn line" onclick="notifyOff()">알림 끄기</button>` : `<button class="btn" onclick="notifyOnClick()" ${perm === 'denied' ? 'disabled' : ''}>알림 켜기</button>`}
+        <button class="btn ghost" onclick="notifyTest()" ${perm !== 'granted' ? 'disabled' : ''}>지금 한 번 받아 보기</button>
+      </div>
+      <p class="err" id="n-msg" style="color:var(--muted)"></p></div>`;
+  }
+  window.notifyOnClick = async function () {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { renderMy(); return; }
+    try { localStorage.setItem('saju_notify', '1'); } catch (e) {}
+    let msg = '알림을 켰어요.';
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      if ('periodicSync' in reg) {
+        const st = await navigator.permissions.query({ name: 'periodic-background-sync' }).catch(() => ({ state: 'denied' }));
+        if (st.state === 'granted') { await reg.periodicSync.register('daily-fortune', { minInterval: 12 * 60 * 60 * 1000 }); msg = '알림을 켰어요. 하루 한 번 운세가 도착해요.'; }
+        else msg = '알림을 켰어요. 자동 알림은 홈 화면에 추가한 앱에서만 동작해요.';
+      } else msg = '알림을 켰어요. 이 폰은 자동 알림을 지원하지 않아 앱을 열 때 운세를 보여 드려요.';
+      await syncMainToSW(Store.main());
+    } catch (e) { console.warn(e); }
+    renderMy(); const m = $('n-msg'); if (m) m.textContent = msg;
+  };
+  window.notifyOff = async function () {
+    try { localStorage.setItem('saju_notify', '0'); } catch (e) {}
+    try { const reg = await navigator.serviceWorker.ready; if ('periodicSync' in reg) await reg.periodicSync.unregister('daily-fortune'); } catch (e) {}
+    renderMy(); toast('알림을 껐어요.');
+  };
+  window.notifyTest = async function () {
+    const main = Store.main();
+    if (!main) { toast('대표 사주를 먼저 저장해 주세요.'); return; }
+    const saveOffset = dayOffset; dayOffset = 0;
+    const t = todayData(main); dayOffset = saveOffset;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification(`${main.name}님 오늘의 운세 · ${t.score}점`, { body: `${t.info.title} — ${t.info.body}`, icon: './icons/icon-192.png', badge: './icons/icon-192.png', tag: 'daily-fortune' });
+    } catch (e) {
+      try { new Notification(`${main.name}님 오늘의 운세 · ${t.score}점`, { body: t.info.title, icon: './icons/icon-192.png' }); } catch (e2) { toast('알림을 보내지 못했어요.'); }
+    }
+  };
+
   // ---------- 내 정보 / 로그인 ----------
   let authMode = 'login';
   window.setAuthMode = m => { authMode = m; renderMy(); };
   function renderMy() {
     const el = $('view-my'), cloud = window.SajuCloud;
-    const head = `<h2 class="page-title">내 정보</h2>`;
+    const head = `<h2 class="page-title">내 정보</h2>` + notifyCard();
     if (!cloud) { el.innerHTML = head + `<div class="card"><p class="muted">로그인 기능을 불러오는 중이에요. 인터넷 연결을 확인해 주세요. 로그인 없이도 사주 보기와 저장은 이 폰에서 쓸 수 있어요.</p></div>`; return; }
     if (Store.user) {
       el.innerHTML = head + `<div class="card"><p><b>${esc(Store.user.email)}</b></p><p class="muted">저장한 사주 ${Store.list().length}개가 계정에 보관되어 있어요.</p>
