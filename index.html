@@ -116,7 +116,8 @@
 
     /* 오늘의 운세 */
     .today-hero { background: linear-gradient(160deg, #2e1065, #5b21b6); color: #fff; border-radius: 18px; padding: 18px; margin-bottom: 12px; position: relative; overflow: hidden; }
-    .today-hero::after { content: ''; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, rgba(250, 204, 21, .35), transparent 70%); }
+    .today-hero::after { content: ''; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, rgba(250, 204, 21, .35), transparent 70%); pointer-events: none; }
+    .today-hero > * { position: relative; z-index: 1; }
     .today-hero .date-nav { display: flex; align-items: center; justify-content: space-between; font-size: 13px; opacity: .95; }
     .today-hero .date-nav button { background: rgba(255,255,255,.15); border: none; color: #fff; width: 32px; height: 32px; border-radius: 50%; font-size: 15px; cursor: pointer; }
     .today-hero .who { font-size: 13px; opacity: .85; margin-top: 12px; }
@@ -156,6 +157,17 @@
 
     .install-tip { display: none; background: #fffbeb; border: 1px solid #fde68a; color: #78350f; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.5; margin-bottom: 12px; }
     .install-tip button { margin-left: 6px; background: none; border: none; color: #92400e; text-decoration: underline; font-size: 12px; cursor: pointer; }
+    .area-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
+    .area-tab { flex: 0 0 auto; border: 1px solid var(--line); background: #fff; color: #4b4566; border-radius: 999px; padding: 8px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .area-tab.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .area-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .area-head .stars { color: #f59e0b; font-size: 17px; }
+    .area-year { background: #f6f3ff; border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+    .area-year b { color: var(--brand-dark); font-size: 13px; }
+    .year-toggle { display: flex; gap: 6px; margin-bottom: 8px; }
+    .mini-areas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+    .mini-area { background: #faf9fd; border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px; text-align: center; cursor: pointer; font-size: 12px; font-weight: 700; color: #3f3a55; }
+    .mini-area .stars { display: block; color: #f59e0b; font-size: 11px; letter-spacing: 1px; margin-top: 2px; }
     .disclaimer { font-size: 11px; color: #9a96ad; text-align: center; margin: 16px 0 8px; line-height: 1.6; }
   </style>
 </head>
@@ -213,8 +225,8 @@
             </div>
           </div>
           <div class="field">
-            <label class="lbl" for="f-city">태어난 곳</label>
-            <select id="f-city"></select>
+            <label class="lbl" for="f-sido">태어난 곳</label>
+            <div class="row"><select id="f-sido" aria-label="시·도"></select><select id="f-city" aria-label="시·군·구"></select></div>
           </div>
           <div class="field">
             <label class="check"><input type="checkbox" id="f-correct" checked /><span>출생지 기준으로 시간 보정 <span class="muted">(권장. 우리나라 시계는 동경 135도 기준이라 서울은 실제 해의 시간보다 약 30분 빨라요. 서머타임도 자동 반영해요)</span></span></label>
@@ -248,6 +260,8 @@
 
   <script src="./saju.js"></script>
   <script src="./texts.js"></script>
+  <script src="./regions.js"></script>
+  <script src="./fortune.js"></script>
   <script>
   (function () {
     'use strict';
@@ -256,12 +270,14 @@
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const pad = n => String(n).padStart(2, '0');
 
-    const CITIES = [
-      ['서울', 126.98], ['인천', 126.70], ['수원·경기 남부', 127.03], ['의정부·경기 북부', 127.05], ['춘천', 127.73], ['강릉', 128.90],
-      ['청주', 127.49], ['대전', 127.38], ['천안', 127.15], ['전주', 127.15], ['광주', 126.85], ['목포', 126.39],
-      ['대구', 128.60], ['안동', 128.73], ['포항', 129.37], ['울산', 129.31], ['부산', 129.08], ['창원', 128.68],
-      ['진주', 128.08], ['제주', 126.53], ['북한·평양', 125.75], ['잘 모름 / 해외', 127.0]
-    ];
+    const REGIONS = window.SajuRegions;
+    // 저장된 지역 이름("경기 수원")을 [시도, 시군, 경도]로
+    function resolveCity(name) {
+      const key = (REGIONS.some(([sd, list]) => list.some(([c]) => name === sd + ' ' + c)) ? name : window.SajuRegionLegacy[name]) || '서울 서울';
+      for (const [sd, list] of REGIONS) for (const [c, lon] of list) if (key === sd + ' ' + c) return [sd, c, lon];
+      return ['서울', '서울', 126.98];
+    }
+    function cityLabel(name) { const [sd, c] = resolveCity(name); return sd === c ? sd : (sd === '해외·모름' ? c : sd + ' ' + c); }
     const HOUR_LABEL = ['자', '축', '축', '인', '인', '묘', '묘', '진', '진', '사', '사', '오', '오', '미', '미', '신', '신', '유', '유', '술', '술', '해', '해', '자'];
 
     // ---------- 토스트 ----------
@@ -320,7 +336,7 @@
 
     // ---------- 프로필 → 사주 계산 ----------
     function calcProfile(p) {
-      const city = CITIES.find(c => c[0] === p.city) || CITIES[0];
+      const city = [null, resolveCity(p.city)[2]];
       return S.calculate({
         calendar: p.calendar === 'solar' ? 'solar' : 'lunar',
         isLeap: p.calendar === 'leap',
@@ -379,7 +395,9 @@
       for (let h = 0; h < 24; h++) hours.push([h, `${pad(h)}시 (${HOUR_LABEL[h]}시 무렵)`]);
       fillOptions($('f-hour'), hours, '');
       fillOptions($('f-minute'), Array.from({ length: 60 }, (_, i) => [i, pad(i) + '분']), 0);
-      fillOptions($('f-city'), CITIES.map(c => [c[0], c[0]]), '서울');
+      fillOptions($('f-sido'), REGIONS.map(([sd]) => [sd, sd]), '서울');
+      $('f-sido').addEventListener('change', () => fillCities());
+      fillCities();
       ['f-year', 'f-month'].forEach(id => $(id).addEventListener('change', updateDays));
       document.querySelectorAll('input[name=cal]').forEach(r => r.addEventListener('change', updateDays));
       $('f-day').addEventListener('change', updateHint);
@@ -388,6 +406,11 @@
       updateDays();
       $('saju-form').addEventListener('submit', onSubmit);
     }
+    function fillCities(value) {
+      const list = (REGIONS.find(([sd]) => sd === $('f-sido').value) || REGIONS[0])[1];
+      fillOptions($('f-city'), list.map(([c]) => [c, c]), value);
+    }
+    function setCity(name) { const [sd, c] = resolveCity(name); $('f-sido').value = sd; fillCities(c); }
     function calValue() { return document.querySelector('input[name=cal]:checked').value; }
     function updateDays() {
       const y = +$('f-year').value, m = +$('f-month').value, cal = calValue();
@@ -415,7 +438,7 @@
       $('saju-form').reset();
       $('f-id').value = '';
       $('form-title').textContent = '사주 보기';
-      $('f-year').value = '1990'; $('f-month').value = '1'; $('f-city').value = '서울';
+      $('f-year').value = '1990'; $('f-month').value = '1'; setCity('서울 서울');
       $('f-hour').value = ''; $('f-minute').disabled = true;
       updateDays(); $('f-day').value = '1'; updateHint();
       $('f-error').textContent = '';
@@ -430,7 +453,7 @@
       $('f-year').value = p.year; $('f-month').value = p.month; updateDays(); $('f-day').value = p.day; updateHint();
       $('f-hour').value = p.hour === null || p.hour === undefined ? '' : p.hour;
       $('f-minute').value = p.minute || 0; $('f-minute').disabled = $('f-hour').value === '';
-      $('f-city').value = p.city; $('f-correct').checked = p.correct !== false;
+      setCity(p.city); $('f-correct').checked = p.correct !== false;
       $('f-error').textContent = '';
       switchView('input');
     };
@@ -444,7 +467,7 @@
         year: +$('f-year').value, month: +$('f-month').value, day: +$('f-day').value,
         hour: $('f-hour').value === '' ? null : +$('f-hour').value,
         minute: $('f-hour').value === '' ? 0 : +$('f-minute').value,
-        city: $('f-city').value,
+        city: $('f-sido').value + ' ' + $('f-city').value,
         correct: $('f-correct').checked,
         createdAt: Date.now()
       };
@@ -532,6 +555,7 @@
           <dl class="info-grid" style="margin-top:10px">
             <dt>생년월일</dt><dd>양력 ${r.solar.y}.${r.solar.m}.${r.solar.d} · ${lunarText}</dd>
             <dt>태어난 시간</dt><dd>${timeNote}</dd>
+            <dt>태어난 곳</dt><dd>${esc(cityLabel(p.city))}</dd>
             <dt>띠 · 성별</dt><dd>${S.pillarName(r.pillars.year)}년 ${r.animal}띠 · ${p.gender === 'M' ? '남성' : '여성'}</dd>
           </dl>
           <div class="pillar-table">${cols}</div>
@@ -545,6 +569,11 @@
           <div class="kv"><b>강점</b><span>${dm.good}</span><b>조심할 점</b><span>${dm.care}</span></div>
           <h3>일주 ${S.pillarName(r.pillars.day)}(${S.pillarHanja(r.pillars.day)})</h3>
           <p>나를 받치는 자리(일지)에 <b>${r.details[1].branchGod}</b>의 기운이 있어요. ${T.tenGod[r.details[1].branchGod].body}</p>
+        </div>
+
+        <div class="card" id="areas-card">
+          <h2>🔍 분야별 운세</h2>
+          <div id="areas"></div>
         </div>
 
         <div class="card">
@@ -591,9 +620,41 @@
           <button class="btn danger" onclick="deleteProfile('${p.id}')">삭제</button>
         </div>` : ''}
       `;
+      areaState.profile = p;
+      drawAreas();
+      if (areaState.scroll) { areaState.scroll = false; requestAnimationFrame(() => $('areas-card').scrollIntoView({ block: 'start' })); }
       const now = $('view-result').querySelector('.dw.now');
       if (now) requestAnimationFrame(() => { now.parentElement.scrollLeft = Math.max(0, now.offsetLeft - now.parentElement.offsetLeft - 8); });
     }
+    const areaState = { profile: null, tab: 'work', year: new Date().getFullYear(), scroll: false };
+    const starStr = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+    function drawAreas() {
+      const p = areaState.profile; if (!p) return;
+      const box = $('areas'); if (!box) return;
+      const thisYear = new Date().getFullYear();
+      const showNext = new Date().getMonth() >= 10;
+      if (!showNext) areaState.year = thisYear;
+      const r = cachedCalc(p);
+      const areas = SajuFortune.analyze(r, p.gender, areaState.year);
+      const a = areas.find(x => x.key === areaState.tab) || areas[0];
+      box.innerHTML = `
+        ${showNext ? `<div class="year-toggle">${[thisYear, thisYear + 1].map(y => `<button class="btn sm ${y === areaState.year ? '' : 'ghost'}" onclick="setAreaYear(${y})">${y}년</button>`).join('')}</div>` : ''}
+        <div class="area-tabs">${areas.map(x => `<button class="area-tab ${x.key === a.key ? 'active' : ''}" onclick="setAreaTab('${x.key}')">${x.icon} ${x.title.split('·')[0].replace('운', '')}</button>`).join('')}</div>
+        <div class="area-head"><h3 style="margin:4px 0">${a.icon} ${a.title}</h3><span class="stars">${starStr(a.stars)}</span></div>
+        <p class="muted small" style="margin:2px 0 6px">타고난 성향</p>
+        ${a.nature.map(t => `<p>${t}</p>`).join('')}
+        <div class="area-year"><b>${areaState.year}년 흐름</b><p style="margin:4px 0 0">${a.year}</p></div>
+        ${a.note ? `<p class="muted small" style="margin-top:8px">${a.note}</p>` : ''}
+      `;
+    }
+    window.setAreaTab = function (k) { areaState.tab = k; drawAreas(); };
+    window.setAreaYear = function (y) { areaState.year = y; drawAreas(); };
+    window.openArea = function (id, key) {
+      const p = Store.get(id); if (!p) return;
+      areaState.tab = key; areaState.scroll = true;
+      switchView('result'); renderResult(p, true);
+    };
+
     window.saveDraft = async function () {
       if (!draftProfile) return;
       const p = draftProfile; draftProfile = null;
@@ -667,6 +728,8 @@
           <div style="display:flex;gap:6px;justify-content:center;margin:8px 0">
             ${['hour', 'day', 'month', 'year'].map(k => r.pillars[k] ? `<div style="text-align:center">${charBox('stem', r.pillars[k].stem)}${charBox('branch', r.pillars[k].branch)}</div>` : `<div style="text-align:center"><div class="pchar empty">?</div><div class="pchar empty">?</div></div>`).join('')}
           </div>
+          <p class="muted small" style="margin:10px 0 0">${new Date().getFullYear()}년 분야별 운세</p>
+          <div class="mini-areas">${SajuFortune.analyze(r, main.gender, new Date().getFullYear()).map(a => `<div class="mini-area" onclick="openArea('${main.id}','${a.key}')">${a.icon} ${a.title.split('·')[0].replace('운', '')}<span class="stars">${starStr(a.stars)}</span></div>`).join('')}</div>
           <button class="btn block ghost" onclick="showProfile('${main.id}')">전체 사주 풀이 보기</button>
         </div>
         ${others}

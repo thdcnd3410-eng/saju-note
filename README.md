@@ -4,7 +4,9 @@
 
 - 주소: https://thdcnd3410-eng.github.io/saju-note/
 - `saju.js`: 만세력 계산 (음력 표 1900~2049, 절기 천문 계산, 시간 보정)
-- `texts.js`: 풀이 문장 모음 — 문장을 고치려면 이 파일만 수정
+- `texts.js`: 기본 풀이·오늘의 운세 문장 모음
+- `fortune.js`: 분야별 운세(직장·연애·재물·건강·학업·인간관계) 규칙과 문장
+- `regions.js`: 출생지 목록(시·도 → 시·군, 경도)
 - 로그인/저장: 위렌트와 같은 Firebase 프로젝트(werental-db), 경로 `saju_users/{uid}/profiles/{id}`
 - 앱을 수정해 올릴 때는 `sw.js`의 `CACHE` 버전 번호를 올려 주세요.
 
