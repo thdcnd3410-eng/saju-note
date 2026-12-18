@@ -25,7 +25,7 @@
   }
   window.toast = toast;
 
-  // ---------- 저장소: 로그인 전에는 이 폰, 로그인 후에는 Firebase ----------
+  // ---------- 저장소: 로그인 전에는 메모리에만(앱을 닫으면 사라짐), 로그인 후에는 Firebase ----------
   const LOCAL_KEY = 'saju_profiles_v1', MAIN_KEY = 'saju_main_id', CLOUD_CACHE = 'saju_cloud_cache';
   // 이름에 들어간 HTML 특수문자는 저장·표시 전에 모두 제거 (화면에 코드가 끼어드는 것 방지)
   const cleanName = n => String(n || '').replace(/[<>&"'`\\]/g, '').trim().slice(0, 20) || '이름 없음';
@@ -36,6 +36,7 @@
   const Store = {
     // user: undefined = 아직 로그인 상태 확인 전, null = 로그아웃, 객체 = 로그인
     cloudProfiles: null, user: undefined, cloudError: '',
+    mem: [], // 로그인 전에 입력한 사주: 폰에 저장하지 않고 이번 실행 동안만 보관
     local() { return readJSON(LOCAL_KEY, []); },
     setLocal(list) { writeJSON(LOCAL_KEY, list); },
     cache() { return readJSON(CLOUD_CACHE, null); },
@@ -48,8 +49,9 @@
       } else if (this.user === undefined || (this.user && !this.cloudProfiles && !this.cloudError)) {
         // 로그인 확인 중이거나 오프라인: 마지막으로 본 계정 목록을 먼저 보여 줌
         const c = this.cache();
-        l = c ? c.profiles.concat(this.local().filter(p => !c.profiles.some(x => x.id === p.id))) : this.local();
-      } else l = this.local();
+        l = (c ? c.profiles : []).concat(this.mem);
+      } else if (this.user) l = this.local(); // 로그인했지만 클라우드 연결 오류
+      else l = this.mem;
       return l.map(cleanP).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     },
     get(id) { return this.list().find(p => p.id === id); },
@@ -65,7 +67,8 @@
         });
         return;
       }
-      this.saveLocal(p);
+      if (this.user) { this.saveLocal(p); return; }
+      this.mem = this.mem.filter(x => x.id !== p.id).concat(p);
     },
     async remove(id) {
       let ok = true;
@@ -73,6 +76,7 @@
         this.cloudProfiles = this.cloudProfiles.filter(p => p.id !== id);
         window.SajuCloud.remove(id).catch(e => { console.warn(e); toast('클라우드에서 삭제하지 못했어요. 연결을 확인해 주세요.'); });
       }
+      this.mem = this.mem.filter(x => x.id !== id);
       this.setLocal(this.local().filter(x => x.id !== id));
       if (this.mainId() === id) try { localStorage.removeItem(MAIN_KEY); } catch (e) {}
       return ok;
@@ -86,7 +90,13 @@
   window.onCloudChange = function (state) {
     Store.user = state.user; Store.cloudProfiles = state.profiles; Store.cloudError = state.error || '';
     if (state.user && state.profiles && state.fromServer !== false) writeJSON(CLOUD_CACHE, { uid: state.user.uid, profiles: state.profiles });
-    if (!state.user) { try { localStorage.removeItem(CLOUD_CACHE); } catch (e) {} }
+    if (!state.user) {
+      try { localStorage.removeItem(CLOUD_CACHE); } catch (e) {}
+      // 예전 버전에서 폰에 저장해 둔 사주는 이번 실행 동안만 보여 주고 폰에서는 지움
+      const legacy = Store.local();
+      if (legacy.length) { Store.mem = Store.mem.concat(legacy.filter(p => !Store.mem.some(x => x.id === p.id))); Store.setLocal([]); }
+      clearSWData(); // 알림은 로그인한 사람만 (생년월일을 폰에 남기지 않기 위해)
+    }
     $('header-user').textContent = state.user ? (state.user.email.split('@')[0] + ' 님') : '로그인';
     rerender();
   };
@@ -445,7 +455,7 @@
     const first = Store.list().length === 0;
     await Store.save(p);
     if (first) Store.setMain(p.id);
-    toast(Store.user ? '저장했어요. 다른 기기에서도 볼 수 있어요.' : '이 폰에 저장했어요.');
+    toast(Store.user ? '저장했어요. 다른 기기에서도 볼 수 있어요.' : '이번에만 보관해요. 앱을 닫으면 사라지니 남기려면 로그인하세요.');
     renderResult(p, true);
   };
   window.showProfile = function (id) { const p = Store.get(id); if (!p) return; renderResult(p, true); switchView('result'); };
@@ -550,7 +560,7 @@
     const el = $('view-saju'), list = Store.list();
     const note = Store.user
       ? (Store.cloudError ? `<div class="sync-note warn">⚠️ ${esc(Store.cloudError)}</div>` : `<div class="sync-note">☁️ ${esc(Store.user.email)} 계정에 저장돼요. 다른 기기에서도 같은 목록이 보여요.</div>`)
-      : `<div class="sync-note">📱 지금은 이 폰에만 저장돼요. <a href="#" onclick="switchView('my');return false">로그인</a>하면 계정에 보관돼요.</div>`;
+      : `<div class="sync-note">🔒 로그인하지 않아 폰에 저장하지 않아요. 앱을 닫으면 목록이 사라져요. <a href="#" onclick="switchView('my');return false">로그인</a>하면 계정에 보관돼요.</div>`;
     const head = `<h2 class="page-title">사주 목록<small>나와 소중한 사람들의 사주를 모아 보세요.</small></h2>`;
     if (!list.length) { el.innerHTML = head + `<div class="card">${note}<div class="empty-state">${moonArt()}<p class="muted">저장한 사주가 없어요.<br>가족, 친구의 사주도 저장해 두고 볼 수 있어요.</p><button class="btn" onclick="openNewForm()">사주 추가하기</button></div></div>`; return; }
     const mainId = (Store.main() || {}).id;
@@ -1094,13 +1104,14 @@
     if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(r => r.periodicSync && r.periodicSync.unregister('daily-fortune')).catch(() => {});
   }
   function syncMainToSW(main) {
-    if (!('caches' in window) || !main || !notifyOn()) return;
+    if (!('caches' in window) || !main || !notifyOn() || !Store.user) return;
     return caches.open('saju-data').then(c => c.put('./__main.json', new Response(JSON.stringify(main), { headers: { 'Content-Type': 'application/json' } }))).catch(() => {});
   }
   const notifyOn = () => { try { return localStorage.getItem('saju_notify') === '1'; } catch (e) { return false; } };
   function notifyCard() {
     const supported = 'Notification' in window && 'serviceWorker' in navigator;
     if (!supported) return `<div class="card"><h2>매일 아침 운세 알림</h2><p class="muted">이 브라우저는 알림을 지원하지 않아요. 홈 화면에 추가한 앱에서 다시 열어 보세요.</p></div>`;
+    if (!Store.user) return `<div class="card"><h2>매일 아침 운세 알림</h2><p class="muted" style="margin-bottom:0">알림을 보내려면 생년월일을 폰에 보관해야 해서, 로그인한 경우에만 켤 수 있어요.</p></div>`;
     const perm = Notification.permission, on = notifyOn() && perm === 'granted';
     return `<div class="card"><h2>매일 아침 운세 알림<span class="hz">${on ? '켜짐' : '꺼짐'}</span></h2>
       <p class="small muted" style="margin-top:0">대표 사주의 오늘 운세를 하루 한 번 알림으로 보내 드려요.</p>
@@ -1251,7 +1262,7 @@
   function renderMy() {
     const el = $('view-my'), cloud = window.SajuCloud;
     const head = `<h2 class="page-title">내 정보</h2>` + notifyCard();
-    if (!cloud) { el.innerHTML = head + `<div class="card"><p class="muted">로그인 기능을 불러오는 중이에요. 인터넷 연결을 확인해 주세요. 로그인 없이도 사주 보기와 저장은 이 폰에서 쓸 수 있어요.</p></div>`; return; }
+    if (!cloud) { el.innerHTML = head + `<div class="card"><p class="muted">로그인 기능을 불러오는 중이에요. 인터넷 연결을 확인해 주세요. 로그인 없이도 사주는 볼 수 있지만, 앱을 닫으면 사라져요.</p></div>`; return; }
     if (Store.user) {
       el.innerHTML = head + `<div class="card"><p><b>${esc(Store.user.email)}</b></p><p class="muted">저장한 사주 ${Store.list().length}개가 계정에 보관되어 있어요.</p>
         ${Store.cloudError ? `<div class="sync-note warn">⚠️ ${esc(Store.cloudError)}</div>` : ''}
@@ -1261,7 +1272,7 @@
     const isSignup = authMode === 'signup';
     el.innerHTML = head + `<div class="card">
       <h2>${isSignup ? '회원가입' : '로그인'}</h2>
-      <p class="muted small">로그인하면 저장한 사주를 계정에 보관하고 다른 기기에서도 볼 수 있어요. 위렌트 계정으로도 로그인돼요. 이 폰에 저장해 둔 사주는 로그인할 때 계정으로 옮겨져요.</p>
+      <p class="muted small">로그인하면 저장한 사주를 계정에 보관하고 다른 기기에서도 볼 수 있어요. 위렌트 계정으로도 로그인돼요. 로그인하지 않으면 사주를 폰에 저장하지 않아요. 지금 보고 있는 사주는 로그인할 때 계정으로 옮겨져요.</p>
       <form onsubmit="doAuth(event)">
         <div class="field"><label class="lbl" for="a-email">이메일</label><input type="email" id="a-email" required autocomplete="email" /></div>
         <div class="field"><label class="lbl" for="a-pw">비밀번호${isSignup ? ' (6자 이상)' : ''}</label><input type="password" id="a-pw" required minlength="6" autocomplete="${isSignup ? 'new-password' : 'current-password'}" /></div>
