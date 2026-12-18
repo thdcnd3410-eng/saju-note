@@ -7,189 +7,289 @@
 
   <!-- PWA 홈 화면 설치 및 모바일 앱 메타태그 -->
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#4c1d95" />
+  <meta name="theme-color" content="#0d0a22" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="사주노트" />
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet" />
 
   <style>
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; min-width: 0; }
     :root {
-      --brand: #5b21b6; --brand-dark: #4c1d95; --brand-soft: #ede9fe;
-      --bg: #f5f3fa; --card: #ffffff; --text: #1f1b2e; --muted: #6b6880; --line: #e7e4f0;
-      --wood: #15803d; --fire: #dc2626; --earth: #b45309; --metal: #64748b; --water: #1e40af;
+      --bg: #0d0a22; --bg2: #171236; --card: rgba(255, 255, 255, .055); --card-solid: #1b1640; --line: rgba(233, 196, 106, .16); --line2: rgba(255, 255, 255, .08);
+      --text: #f1edfa; --muted: #a8a1c6; --dim: #7d779c; --gold: #e9c46a; --gold2: #f4dc9c; --violet: #a78bfa; --pink: #f0a6ca;
+      --wood: #1f8a55; --fire: #d9454a; --earth: #b7791f; --metal: #6b7a90; --water: #2f5bd3;
+      --serif: "Gowun Batang", "Nanum Myeongjo", "AppleMyungjo", serif;
     }
+    html { background: var(--bg); }
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", Roboto, "Noto Sans KR", "Malgun Gothic", sans-serif;
-      background: var(--bg); color: var(--text);
-      padding-bottom: calc(76px + env(safe-area-inset-bottom));
+      margin: 0; min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Segoe UI", Roboto, "Noto Sans KR", "Malgun Gothic", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,.7), transparent 60%),
+        radial-gradient(1px 1px at 78% 8%, rgba(255,255,255,.6), transparent 60%),
+        radial-gradient(1.5px 1.5px at 62% 32%, rgba(255,240,200,.7), transparent 60%),
+        radial-gradient(1px 1px at 30% 52%, rgba(255,255,255,.5), transparent 60%),
+        radial-gradient(1px 1px at 88% 61%, rgba(255,255,255,.5), transparent 60%),
+        radial-gradient(1.5px 1.5px at 8% 78%, rgba(255,240,200,.5), transparent 60%),
+        radial-gradient(1px 1px at 52% 90%, rgba(255,255,255,.4), transparent 60%),
+        radial-gradient(900px 500px at 85% -10%, rgba(124, 58, 237, .28), transparent 60%),
+        radial-gradient(700px 500px at -10% 30%, rgba(46, 91, 211, .18), transparent 60%),
+        linear-gradient(180deg, #0d0a22, #120d2c 50%, #0d0a22);
+      background-attachment: fixed;
+      padding-bottom: calc(78px + env(safe-area-inset-bottom));
       overflow-x: hidden;
       -webkit-tap-highlight-color: transparent;
     }
     input, select, textarea, button { font-family: inherit; }
     input, select { font-size: 16px !important; }
+    a { color: var(--gold2); }
 
-    .app-header {
-      background: linear-gradient(135deg, #4c1d95, #6d28d9 60%, #7c3aed);
-      color: #fff;
-      padding: calc(12px + env(safe-area-inset-top)) 16px 14px;
-    }
+    .app-header { padding: calc(12px + env(safe-area-inset-top)) 16px 6px; }
     .header-inner { max-width: 720px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .app-header h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
-    .app-header h1 span { font-weight: 400; opacity: .8; font-size: 13px; margin-left: 6px; }
-    .header-user { font-size: 12px; background: rgba(255,255,255,.16); border: none; color: #fff; border-radius: 999px; padding: 6px 11px; cursor: pointer; white-space: nowrap; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
+    .logo { display: flex; align-items: center; gap: 9px; }
+    .logo svg { width: 30px; height: 30px; }
+    .logo h1 { margin: 0; font-family: var(--serif); font-size: 22px; font-weight: 700; letter-spacing: -.3px; color: var(--gold2); }
+    .logo small { display: block; font-size: 11px; color: var(--muted); font-weight: 400; margin-top: 1px; letter-spacing: .5px; }
+    .header-user { font-size: 12px; background: rgba(255,255,255,.07); border: 1px solid var(--line); color: var(--text); border-radius: 999px; padding: 7px 12px; cursor: pointer; white-space: nowrap; max-width: 44vw; overflow: hidden; text-overflow: ellipsis; }
 
-    .container { max-width: 720px; margin: 12px auto 0; padding: 0 12px; }
+    .container { max-width: 720px; margin: 8px auto 0; padding: 0 14px; }
     .page-view { display: none; }
     .page-view.active { display: block; }
+    .page-view.active > * { animation: rise .45s ease both; }
+    .page-view.active > *:nth-child(2) { animation-delay: .05s; } .page-view.active > *:nth-child(3) { animation-delay: .1s; }
+    .page-view.active > *:nth-child(4) { animation-delay: .15s; } .page-view.active > *:nth-child(5) { animation-delay: .2s; }
+    .page-view.active > *:nth-child(n+6) { animation-delay: .25s; }
+    @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-    .card { background: var(--card); border-radius: 16px; padding: 16px; box-shadow: 0 1px 3px rgba(40, 20, 80, .06); margin-bottom: 12px; }
-    .card h2 { margin: 0 0 10px; font-size: 16px; font-weight: 800; }
-    .card h3 { margin: 14px 0 6px; font-size: 14px; }
+    .card { background: var(--card); border: 1px solid var(--line2); border-radius: 20px; padding: 18px 16px; margin-bottom: 12px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+    .card h2 { margin: 0 0 12px; font-family: var(--serif); font-size: 18px; font-weight: 700; color: var(--gold2); display: flex; align-items: center; gap: 8px; }
+    .card h2 .hz { font-size: 12px; color: var(--dim); font-family: inherit; font-weight: 400; margin-left: auto; }
+    .card h3 { margin: 16px 0 6px; font-size: 15px; color: var(--text); }
     .muted { color: var(--muted); font-size: 13px; }
     .small { font-size: 12px; }
-    p { line-height: 1.65; margin: 6px 0; font-size: 14px; }
+    p { line-height: 1.75; margin: 6px 0; font-size: 14.5px; color: #e4def3; }
+    .page-title { font-family: var(--serif); font-size: 24px; color: var(--gold2); margin: 6px 2px 12px; }
+    .page-title small { display: block; font-family: inherit; font-size: 13px; color: var(--muted); margin-top: 4px; }
 
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 12px; padding: 12px 16px; font-size: 15px; font-weight: 700; cursor: pointer; background: var(--brand); color: #fff; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 14px; padding: 13px 16px; font-size: 15px; font-weight: 700; cursor: pointer; background: linear-gradient(135deg, #e9c46a, #d4a24c); color: #22183f; min-height: 44px; }
     .btn:active { transform: scale(.98); }
+    .btn:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
     .btn.block { width: 100%; }
-    .btn.ghost { background: var(--brand-soft); color: var(--brand-dark); }
-    .btn.line { background: #fff; color: var(--text); border: 1px solid var(--line); }
-    .btn.danger { background: #fee2e2; color: #b91c1c; }
-    .btn.sm { padding: 7px 11px; font-size: 13px; border-radius: 9px; }
+    .btn.ghost { background: rgba(233, 196, 106, .12); color: var(--gold2); border: 1px solid var(--line); }
+    .btn.line { background: transparent; color: var(--text); border: 1px solid var(--line2); }
+    .btn.danger { background: rgba(217, 69, 74, .15); color: #fca5a5; border: 1px solid rgba(217,69,74,.3); }
+    .btn.sm { padding: 7px 12px; font-size: 13px; border-radius: 10px; min-height: 34px; }
     .row { display: flex; gap: 8px; }
     .row > * { flex: 1; }
 
     /* 입력 폼 */
-    .field { margin-bottom: 12px; }
-    .field label.lbl { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #3f3a55; }
-    .field input[type=text], .field input[type=email], .field input[type=password], .field select {
-      width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--text); appearance: none; -webkit-appearance: none;
+    .field { margin-bottom: 14px; }
+    .field label.lbl { display: block; font-size: 13px; font-weight: 700; margin-bottom: 7px; color: var(--muted); }
+    .field input[type=text], .field input[type=email], .field input[type=password], .field select, select.sel {
+      width: 100%; padding: 12px; border: 1px solid var(--line2); border-radius: 12px; background: rgba(255,255,255,.06); color: var(--text); appearance: none; -webkit-appearance: none;
     }
-    .field select { background-image: linear-gradient(45deg, transparent 50%, #888 50%), linear-gradient(135deg, #888 50%, transparent 50%); background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 26px; }
-    .seg { display: flex; background: #f1eff7; border-radius: 10px; padding: 3px; }
-    .seg label { flex: 1; text-align: center; padding: 9px 4px; border-radius: 8px; font-size: 14px; cursor: pointer; color: var(--muted); }
+    .field select option, select.sel option { background: #1b1640; color: var(--text); }
+    .field select, select.sel { background-image: linear-gradient(45deg, transparent 50%, #a8a1c6 50%), linear-gradient(135deg, #a8a1c6 50%, transparent 50%); background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 26px; }
+    .field select:disabled { opacity: .4; }
+    .seg { display: flex; background: rgba(255,255,255,.05); border-radius: 12px; padding: 3px; border: 1px solid var(--line2); }
+    .seg label { flex: 1; text-align: center; padding: 10px 4px; border-radius: 9px; font-size: 14px; cursor: pointer; color: var(--muted); }
     .seg input { display: none; }
-    .seg input:checked + span { color: var(--brand-dark); font-weight: 800; }
-    .seg label:has(input:checked) { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-    .check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #3f3a55; line-height: 1.5; }
-    .check input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--brand); }
-    .err { color: #b91c1c; font-size: 13px; margin: 8px 0 0; min-height: 1em; }
+    .seg label:has(input:checked) { background: rgba(233,196,106,.16); color: var(--gold2); font-weight: 800; }
+    .check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--muted); line-height: 1.55; }
+    .check input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--gold); flex: 0 0 auto; }
+    .err { color: #fca5a5; font-size: 13px; margin: 8px 0 0; min-height: 1em; }
 
     /* 사주 원국표 */
-    .pillar-table { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
-    .pcol { background: #faf9fd; border-radius: 12px; padding: 8px 2px; border: 1px solid var(--line); }
-    .pcol.me { border-color: #c4b5fd; background: #f6f3ff; }
+    .pillar-table { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; text-align: center; }
+    .pcol { background: rgba(255,255,255,.035); border-radius: 14px; padding: 9px 2px; border: 1px solid var(--line2); }
+    .pcol.me { border-color: rgba(233,196,106,.55); background: rgba(233,196,106,.07); box-shadow: 0 0 18px rgba(233,196,106,.12) inset; }
     .plabel { font-size: 12px; color: var(--muted); font-weight: 700; }
-    .pgod { font-size: 11px; color: #4b4566; margin: 3px 0; min-height: 15px; }
-    .pchar { width: 52px; height: 52px; margin: 2px auto; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-size: 24px; font-weight: 700; line-height: 1; }
-    .pchar small { font-size: 10px; font-weight: 500; margin-top: 3px; opacity: .9; }
-    .pchar.empty { background: #eceaf2 !important; color: #a3a0b5; font-size: 18px; }
-    .el-0 { background: var(--wood); } .el-1 { background: var(--fire); } .el-2 { background: var(--earth); } .el-3 { background: var(--metal); } .el-4 { background: var(--water); }
-    .t-0 { color: var(--wood); } .t-1 { color: var(--fire); } .t-2 { color: var(--earth); } .t-3 { color: var(--metal); } .t-4 { color: var(--water); }
-    .phidden { font-size: 11px; color: var(--muted); margin-top: 4px; }
-    .pstage { font-size: 11px; color: #6d28d9; margin-top: 2px; font-weight: 700; }
+    .pcol.me .plabel { color: var(--gold); }
+    .pgod { font-size: 11px; color: #cfc8e6; margin: 3px 0; min-height: 15px; }
+    .pchar { width: 54px; height: 54px; margin: 3px auto; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-family: var(--serif); font-size: 26px; font-weight: 700; line-height: 1; box-shadow: 0 6px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.25); }
+    .pchar small { font-family: -apple-system, "Malgun Gothic", sans-serif; font-size: 10px; font-weight: 500; margin-top: 3px; opacity: .9; }
+    .pchar.empty { background: rgba(255,255,255,.06) !important; color: var(--dim); font-size: 18px; box-shadow: none; }
+    .el-0 { background: linear-gradient(145deg, #2aa86b, #17663f); } .el-1 { background: linear-gradient(145deg, #ef5d61, #a52a30); } .el-2 { background: linear-gradient(145deg, #d6962f, #8c5a14); }
+    .el-3 { background: linear-gradient(145deg, #95a3b8, #535f72); } .el-4 { background: linear-gradient(145deg, #4b78ee, #2340a0); }
+    .t-0 { color: #4ade80; } .t-1 { color: #fb7185; } .t-2 { color: #fbbf24; } .t-3 { color: #cbd5e1; } .t-4 { color: #7aa2ff; }
+    .phidden { font-size: 11px; color: var(--dim); margin-top: 4px; font-family: var(--serif); }
+    .pstage { font-size: 11px; color: var(--violet); margin-top: 2px; font-weight: 700; }
 
-    .info-grid { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: 13px; margin-bottom: 12px; }
-    .info-grid dt { color: var(--muted); }
-    .info-grid dd { margin: 0; }
+    .info-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; font-size: 13px; margin: 12px 0; }
+    .info-grid dt { color: var(--dim); }
+    .info-grid dd { margin: 0; color: #e4def3; }
 
-    .el-bars { display: grid; gap: 8px; }
-    .el-bar { display: grid; grid-template-columns: 54px 1fr 28px; align-items: center; gap: 8px; font-size: 13px; }
-    .el-track { height: 12px; background: #f0eef6; border-radius: 99px; overflow: hidden; }
-    .el-fill { height: 100%; border-radius: 99px; }
+    .el-bars { display: grid; gap: 9px; }
+    .el-bar { display: grid; grid-template-columns: 56px minmax(0, 1fr) 24px; align-items: center; gap: 8px; font-size: 13px; }
+    .el-track { height: 12px; background: rgba(255,255,255,.07); border-radius: 99px; overflow: hidden; }
+    .el-fill { height: 100%; border-radius: 99px; transition: width .8s ease; }
 
-    .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--brand-soft); color: var(--brand-dark); margin: 2px 4px 2px 0; }
-    .kv { display: grid; grid-template-columns: 84px 1fr; gap: 6px; font-size: 13px; margin-top: 8px; }
-    .kv b { color: var(--muted); font-weight: 600; }
+    .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(167,139,250,.15); color: #d6c9ff; margin: 2px 4px 2px 0; }
+    .pill.gold { background: rgba(233,196,106,.15); color: var(--gold2); }
+    .kv { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 7px; font-size: 13.5px; margin-top: 10px; }
+    .kv b { color: var(--dim); font-weight: 600; }
 
-    .dw-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; }
-    .dw { flex: 0 0 auto; width: 76px; text-align: center; border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px; scroll-snap-align: start; background: #fff; }
-    .dw.now { border-color: var(--brand); background: #f6f3ff; box-shadow: 0 0 0 2px #ddd6fe; }
-    .dw .age { font-size: 12px; font-weight: 800; }
-    .dw .ch { font-size: 20px; font-weight: 800; margin: 4px 0 2px; letter-spacing: 2px; }
-    .dw .gd { font-size: 10px; color: var(--muted); line-height: 1.35; }
+    .dw-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x mandatory; }
+    .dw { flex: 0 0 auto; width: 78px; text-align: center; border: 1px solid var(--line2); border-radius: 14px; padding: 9px 4px; scroll-snap-align: start; background: rgba(255,255,255,.035); cursor: pointer; color: var(--text); }
+    .dw.now { border-color: var(--gold); background: rgba(233,196,106,.09); }
+    .dw.sel { box-shadow: 0 0 0 2px var(--violet); }
+    .dw .age { font-size: 12px; font-weight: 800; color: var(--muted); }
+    .dw.now .age { color: var(--gold); }
+    .dw .ch { font-family: var(--serif); font-size: 22px; font-weight: 700; margin: 4px 0 2px; letter-spacing: 2px; }
+    .dw .gd { font-size: 10px; color: var(--dim); line-height: 1.4; }
+    .detail-box { background: rgba(167,139,250,.08); border: 1px solid rgba(167,139,250,.2); border-radius: 14px; padding: 12px 14px; margin-top: 8px; }
+    .detail-box p { margin: 4px 0; font-size: 14px; }
 
-    /* 오늘의 운세 */
-    .today-hero { background: linear-gradient(160deg, #2e1065, #5b21b6); color: #fff; border-radius: 18px; padding: 18px; margin-bottom: 12px; position: relative; overflow: hidden; }
-    .today-hero::after { content: ''; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, rgba(250, 204, 21, .35), transparent 70%); pointer-events: none; }
+    /* 오늘 */
+    .today-hero { position: relative; overflow: hidden; border-radius: 24px; padding: 20px 18px; margin-bottom: 12px; background: linear-gradient(160deg, rgba(76, 29, 149, .85), rgba(30, 20, 80, .9)); border: 1px solid var(--line); }
+    .today-hero::before { content: ''; position: absolute; right: -30px; top: -50px; width: 190px; height: 190px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff6d6, #e9c46a 45%, rgba(233,196,106,0) 70%); opacity: .32; pointer-events: none; }
     .today-hero > * { position: relative; z-index: 1; }
-    .today-hero .date-nav { display: flex; align-items: center; justify-content: space-between; font-size: 13px; opacity: .95; }
-    .today-hero .date-nav button { background: rgba(255,255,255,.15); border: none; color: #fff; width: 32px; height: 32px; border-radius: 50%; font-size: 15px; cursor: pointer; }
-    .today-hero .who { font-size: 13px; opacity: .85; margin-top: 12px; }
-    .today-hero .ttl { font-size: 21px; font-weight: 800; margin: 4px 0 8px; }
-    .score { display: flex; align-items: baseline; gap: 6px; }
-    .score b { font-size: 40px; font-weight: 800; }
-    .stars { color: #facc15; letter-spacing: 2px; font-size: 16px; }
-    .today-hero p { color: rgba(255,255,255,.92); }
-    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .chip { background: rgba(255,255,255,.14); padding: 5px 10px; border-radius: 999px; font-size: 12px; }
+    .date-nav { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #ddd5f5; }
+    .date-nav button { background: rgba(255,255,255,.12); border: none; color: #fff; width: 38px; height: 38px; border-radius: 50%; font-size: 17px; cursor: pointer; }
+    .date-nav span { cursor: pointer; text-align: center; }
+    .who { font-size: 13px; color: #cfc6ee; margin-top: 14px; }
+    .ttl { font-family: var(--serif); font-size: 25px; font-weight: 700; margin: 4px 0 10px; color: #fff8e6; line-height: 1.3; }
+    .score-row { display: flex; align-items: center; gap: 14px; }
+    .ring { --p: 70; width: 82px; height: 82px; border-radius: 50%; background: conic-gradient(var(--gold) calc(var(--p) * 1%), rgba(255,255,255,.12) 0); display: grid; place-items: center; flex: 0 0 auto; }
+    .ring > div { width: 66px; height: 66px; border-radius: 50%; background: #241a52; display: grid; place-items: center; font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold2); }
+    .stars { color: var(--gold); letter-spacing: 2px; }
+    .today-hero p { color: #ece6fb; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .chip { background: rgba(255,255,255,.1); padding: 6px 11px; border-radius: 999px; font-size: 12px; color: #efe9ff; }
+    .chip.gold { background: rgba(233,196,106,.18); color: var(--gold2); }
+    .area-lines { display: grid; gap: 8px; }
+    .area-line { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; font-size: 14px; align-items: start; }
+    .area-line b { color: var(--gold2); font-weight: 700; font-size: 13px; padding-top: 1px; }
+    .area-line span { color: #e4def3; line-height: 1.6; }
 
-    .empty-state { text-align: center; padding: 28px 12px; }
-    .empty-state .big { font-size: 44px; }
+    .quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .quick { text-align: left; padding: 14px; border-radius: 16px; border: 1px solid var(--line2); background: rgba(255,255,255,.04); cursor: pointer; color: var(--text); }
+    .quick .q-ic { font-size: 22px; }
+    .quick b { display: block; margin-top: 6px; font-size: 14px; }
+    .quick span { font-size: 12px; color: var(--muted); }
 
-    /* 저장 목록 */
-    .person { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+    .empty-state { text-align: center; padding: 30px 12px; }
+    .moon-art { width: 120px; height: 120px; margin: 0 auto 12px; }
+
+    .person { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line2); cursor: pointer; }
     .person:last-child { border-bottom: none; }
-    .avatar { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 18px; flex: 0 0 auto; }
+    .avatar { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: #fff; font-family: var(--serif); font-weight: 700; font-size: 20px; flex: 0 0 auto; }
     .person .meta { flex: 1; min-width: 0; }
     .person .nm { font-weight: 800; font-size: 15px; }
     .person .sub { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .star-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: #d4d0e0; padding: 6px; }
-    .star-btn.on { color: #f59e0b; }
+    .star-btn { background: none; border: none; font-size: 21px; cursor: pointer; color: rgba(255,255,255,.2); padding: 8px; }
+    .star-btn.on { color: var(--gold); }
+    .sync-note { font-size: 12px; padding: 9px 11px; border-radius: 12px; background: rgba(167,139,250,.1); color: #d6c9ff; margin-bottom: 12px; line-height: 1.5; }
+    .sync-note.warn { background: rgba(251, 146, 60, .12); color: #fdba74; }
 
-    .sync-note { font-size: 12px; padding: 8px 10px; border-radius: 10px; background: #f6f3ff; color: #4c1d95; margin-bottom: 10px; }
-    .sync-note.warn { background: #fff7ed; color: #9a3412; }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; }
+    .tab { flex: 0 0 auto; border: 1px solid var(--line2); background: rgba(255,255,255,.04); color: var(--muted); border-radius: 999px; padding: 9px 13px; font-size: 13px; font-weight: 700; cursor: pointer; min-height: 38px; }
+    .tab.active { background: rgba(233,196,106,.16); border-color: var(--gold); color: var(--gold2); }
+    .area-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .area-year { background: rgba(233,196,106,.07); border: 1px solid var(--line); border-radius: 14px; padding: 11px 13px; margin-top: 12px; }
+    .area-year b { color: var(--gold); font-size: 13px; }
+    .mini-areas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .mini-area { background: rgba(255,255,255,.04); border: 1px solid var(--line2); border-radius: 14px; padding: 10px 4px; text-align: center; cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--text); }
+    .mini-area .stars { display: block; font-size: 11px; letter-spacing: 1px; margin-top: 3px; }
+
+    .ss-list { display: grid; gap: 8px; }
+    .ss { border: 1px solid var(--line2); border-radius: 14px; padding: 11px 13px; background: rgba(255,255,255,.03); }
+    .ss b { font-family: var(--serif); color: var(--gold2); font-size: 15px; }
+    .ss em { font-style: normal; font-size: 11px; color: var(--dim); margin-left: 6px; }
+    .ss p { margin: 4px 0 0; font-size: 13.5px; }
+
+    .month-list { display: grid; gap: 6px; }
+    .month { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid transparent; }
+    .month.now { border-color: var(--line); background: rgba(233,196,106,.07); }
+    .month .m { font-weight: 800; font-size: 14px; }
+    .month .m small { display: block; font-size: 10px; color: var(--dim); font-weight: 400; font-family: var(--serif); }
+    .month .t { font-size: 12.5px; color: #ddd6ef; line-height: 1.5; }
+    .month .stars { font-size: 11px; letter-spacing: 0; white-space: nowrap; }
+
+    /* 궁합 */
+    .compat-pick { display: grid; grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr); gap: 6px; align-items: center; }
+    .compat-pick .heart { text-align: center; font-size: 22px; color: var(--pink); }
+    .compat-score { text-align: center; padding: 6px 0 4px; }
+    .compat-score .big { font-family: var(--serif); font-size: 54px; font-weight: 700; color: var(--gold2); line-height: 1; }
+    .compat-score .lbl { font-family: var(--serif); font-size: 20px; color: var(--pink); margin-top: 6px; }
+    .duo { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 14px 0 6px; }
+    .duo .who2 { text-align: center; font-size: 13px; color: var(--muted); }
+    .duo .who2 .pchar { margin-bottom: 6px; }
+
+    /* 타로 */
+    .tarot-table { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 6px 0; }
+    .flip { width: 86px; height: 140px; perspective: 900px; cursor: pointer; border: none; background: none; padding: 0; }
+    .flip.big { width: 150px; height: 244px; cursor: default; }
+    .flip.mid { width: 100px; height: 163px; cursor: default; }
+    .flip .inner { position: relative; width: 100%; height: 100%; transition: transform .7s cubic-bezier(.2,.8,.2,1); transform-style: preserve-3d; }
+    .flip.open .inner { transform: rotateY(180deg); }
+    .flip .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 12px; overflow: hidden; }
+    .flip .back { background: repeating-linear-gradient(45deg, rgba(233,196,106,.08) 0 6px, transparent 6px 12px), linear-gradient(160deg, #2a1d63, #120c33); border: 1.5px solid rgba(233,196,106,.55); display: grid; place-items: center; box-shadow: 0 8px 18px rgba(0,0,0,.4); }
+    .flip .back::after { content: '☾'; font-size: 30px; color: var(--gold); text-shadow: 0 0 12px rgba(233,196,106,.6); }
+    .flip:not(.open):not(.big):not(.mid):hover .inner { transform: translateY(-6px); }
+    .flip .front { transform: rotateY(180deg); background: linear-gradient(170deg, #fbf3dc, #ecd9a8); border: 2px solid #c79a3e; color: #2a1d4d; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 8px 4px; box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 0 0 3px #fbf3dc, inset 0 0 0 4px rgba(199,154,62,.6); }
+    .tno { font-family: var(--serif); font-size: 13px; font-weight: 700; color: #8a6420; }
+    .tsym { font-size: 36px; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,.15)); }
+    .flip.big .tsym { font-size: 70px; } .flip.mid .tsym { font-size: 44px; }
+    .flip.big .tno { font-size: 18px; }
+    .tname { font-family: var(--serif); font-size: 13px; font-weight: 700; text-align: center; }
+    .flip.big .tname { font-size: 20px; }
+    .ten { font-size: 9px; color: #8a6420; letter-spacing: .5px; }
+    .flip.big .ten { font-size: 12px; }
+    .rev .tsym { transform: rotate(180deg); }
+    .spread { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; justify-items: center; text-align: center; }
+    .spread .slot-lbl { font-size: 12px; color: var(--gold); font-weight: 700; margin-bottom: 6px; }
+    .reading { border-top: 1px solid var(--line2); padding-top: 12px; margin-top: 12px; }
+    .reading h3 { font-family: var(--serif); color: var(--gold2); margin-top: 0; }
+
+    /* 공유 모달 */
+    .modal { position: fixed; inset: 0; background: rgba(5, 3, 18, .82); display: none; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+    .modal.show { display: flex; }
+    .modal-box { background: var(--card-solid); border: 1px solid var(--line); border-radius: 20px; padding: 16px; max-width: 400px; width: 100%; text-align: center; }
+    .modal-box img { width: 100%; border-radius: 12px; display: block; }
 
     /* 하단 탭 */
-    .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,.97); backdrop-filter: blur(8px); border-top: 1px solid var(--line); display: flex; padding-bottom: env(safe-area-inset-bottom); z-index: 50; }
-    .bottom-nav button { flex: 1; background: none; border: none; padding: 9px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: #8a86a0; cursor: pointer; }
-    .bottom-nav button .ic { font-size: 20px; line-height: 1; filter: grayscale(1); opacity: .7; }
-    .bottom-nav button.active { color: var(--brand-dark); font-weight: 800; }
-    .bottom-nav button.active .ic { filter: none; opacity: 1; }
+    .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(13, 10, 34, .92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); display: flex; padding-bottom: env(safe-area-inset-bottom); z-index: 50; }
+    .bottom-nav button { flex: 1; background: none; border: none; padding: 9px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--dim); cursor: pointer; min-height: 56px; }
+    .bottom-nav svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .bottom-nav button.active { color: var(--gold); font-weight: 800; }
 
-    .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); background: #1f1b2e; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 13px; opacity: 0; transition: .25s; pointer-events: none; z-index: 100; white-space: nowrap; }
+    .toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); background: #f4dc9c; color: #22183f; padding: 11px 17px; border-radius: 999px; font-size: 13px; font-weight: 700; opacity: 0; transition: .25s; pointer-events: none; z-index: 300; white-space: nowrap; }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-    .install-tip { display: none; background: #fffbeb; border: 1px solid #fde68a; color: #78350f; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.5; margin-bottom: 12px; }
-    .install-tip button { margin-left: 6px; background: none; border: none; color: #92400e; text-decoration: underline; font-size: 12px; cursor: pointer; }
-    .area-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
-    .area-tab { flex: 0 0 auto; border: 1px solid var(--line); background: #fff; color: #4b4566; border-radius: 999px; padding: 8px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
-    .area-tab.active { background: var(--brand); border-color: var(--brand); color: #fff; }
-    .area-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .area-head .stars { color: #f59e0b; font-size: 17px; }
-    .area-year { background: #f6f3ff; border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
-    .area-year b { color: var(--brand-dark); font-size: 13px; }
-    .year-toggle { display: flex; gap: 6px; margin-bottom: 8px; }
-    .mini-areas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
-    .mini-area { background: #faf9fd; border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px; text-align: center; cursor: pointer; font-size: 12px; font-weight: 700; color: #3f3a55; }
-    .mini-area .stars { display: block; color: #f59e0b; font-size: 11px; letter-spacing: 1px; margin-top: 2px; }
-    .disclaimer { font-size: 11px; color: #9a96ad; text-align: center; margin: 16px 0 8px; line-height: 1.6; }
+    .install-tip { display: none; background: rgba(233,196,106,.1); border: 1px solid var(--line); color: var(--gold2); border-radius: 14px; padding: 11px 13px; font-size: 13px; line-height: 1.55; margin-bottom: 12px; }
+    .install-tip button.x { margin-left: 6px; background: none; border: none; color: var(--muted); text-decoration: underline; font-size: 12px; cursor: pointer; }
+    .disclaimer { font-size: 11px; color: var(--dim); text-align: center; margin: 18px 0 8px; line-height: 1.7; }
   </style>
 </head>
 <body>
   <header class="app-header">
     <div class="header-inner">
-      <h1>☯ 사주노트<span>나를 읽는 시간</span></h1>
+      <div class="logo">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2c4" /><stop offset="1" stop-color="#d4a24c" /></linearGradient></defs><path d="M20 3a13 13 0 1 0 9 22A11 11 0 0 1 20 3z" fill="url(#lg)" /><circle cx="25" cy="7" r="1.3" fill="#fff" /><circle cx="28" cy="13" r=".8" fill="#fff" /></svg>
+        <h1>사주노트<small>별과 사주로 읽는 나</small></h1>
+      </div>
       <button class="header-user" id="header-user" onclick="switchView('my')">로그인</button>
     </div>
   </header>
 
   <main class="container">
-    <div class="install-tip" id="ios-install-tip">📲 아이폰에서는 사파리 하단의 <strong>공유 버튼(□↑)</strong> → <strong>홈 화면에 추가</strong>를 누르면 앱처럼 쓸 수 있어요.<button type="button" onclick="dismissIosTip()">닫기</button></div>
-    <div class="install-tip" id="android-install-tip">📲 홈 화면에 추가하면 앱처럼 바로 열 수 있어요. <button type="button" class="btn sm" style="text-decoration:none;color:#fff;margin-left:4px" onclick="installApp()">홈 화면에 추가</button><button type="button" onclick="dismissAndroidTip()">닫기</button></div>
+    <div class="install-tip" id="ios-install-tip">📲 아이폰에서는 사파리 하단의 <strong>공유 버튼(□↑)</strong> → <strong>홈 화면에 추가</strong>를 누르면 앱처럼 쓸 수 있어요.<button type="button" class="x" onclick="dismissIosTip()">닫기</button></div>
+    <div class="install-tip" id="android-install-tip">📲 홈 화면에 추가하면 앱처럼 바로 열 수 있어요. <button type="button" class="btn sm" style="margin-left:4px" onclick="installApp()">홈 화면에 추가</button><button type="button" class="x" onclick="dismissAndroidTip()">닫기</button></div>
 
-    <!-- 1) 오늘 -->
     <section class="page-view active" id="view-home"></section>
+    <section class="page-view" id="view-saju"></section>
 
-    <!-- 2) 사주 보기 (입력) -->
     <section class="page-view" id="view-input">
+      <h2 class="page-title" id="form-title">사주 입력<small>생년월일시를 알려 주시면 사주팔자를 계산해요.</small></h2>
       <div class="card">
-        <h2 id="form-title">사주 보기</h2>
         <form id="saju-form" autocomplete="off">
           <input type="hidden" id="f-id" />
           <div class="field">
@@ -197,7 +297,7 @@
             <input type="text" id="f-name" maxlength="20" placeholder="예: 나, 엄마, 홍길동" />
           </div>
           <div class="field">
-            <label class="lbl">성별 <span class="muted small">(대운 방향 계산에 필요해요)</span></label>
+            <label class="lbl">성별 <span class="small">(대운 방향과 연애운에 쓰여요)</span></label>
             <div class="seg">
               <label><input type="radio" name="gender" value="F" checked /><span>여성</span></label>
               <label><input type="radio" name="gender" value="M" /><span>남성</span></label>
@@ -215,7 +315,7 @@
               <select id="f-month" aria-label="월"></select>
               <select id="f-day" aria-label="일"></select>
             </div>
-            <div class="muted small" id="f-date-hint" style="margin-top:6px"></div>
+            <div class="muted small" id="f-date-hint" style="margin-top:7px"></div>
           </div>
           <div class="field">
             <label class="lbl">태어난 시간</label>
@@ -229,32 +329,40 @@
             <div class="row"><select id="f-sido" aria-label="시·도"></select><select id="f-city" aria-label="시·군·구"></select></div>
           </div>
           <div class="field">
-            <label class="check"><input type="checkbox" id="f-correct" checked /><span>출생지 기준으로 시간 보정 <span class="muted">(권장. 우리나라 시계는 동경 135도 기준이라 서울은 실제 해의 시간보다 약 30분 빨라요. 서머타임도 자동 반영해요)</span></span></label>
+            <label class="check"><input type="checkbox" id="f-correct" checked /><span>출생지 기준으로 시간 보정 (권장. 우리나라 시계는 동경 135도 기준이라 서울은 실제 해의 시간보다 약 30분 빨라요. 서머타임도 자동 반영해요)</span></label>
           </div>
-          <button type="submit" class="btn block">사주 풀이 보기 ✨</button>
+          <button type="submit" class="btn block">사주 풀이 보기 ✦</button>
           <p class="err" id="f-error"></p>
         </form>
       </div>
     </section>
 
-    <!-- 3) 결과 -->
     <section class="page-view" id="view-result"></section>
-
-    <!-- 4) 저장 목록 -->
-    <section class="page-view" id="view-list"></section>
-
-    <!-- 5) 내 정보 -->
+    <section class="page-view" id="view-compat"></section>
+    <section class="page-view" id="view-tarot"></section>
     <section class="page-view" id="view-my"></section>
 
-    <p class="disclaimer">사주노트의 풀이는 전통 명리학 규칙에 따른 참고용 해석이에요.<br />중요한 결정은 스스로의 판단으로 내려 주세요.</p>
+    <p class="disclaimer">사주노트의 풀이는 전통 명리학과 타로 상징에 따른 참고용 해석이에요.<br />중요한 결정은 스스로의 판단으로 내려 주세요.</p>
   </main>
 
   <nav class="bottom-nav">
-    <button data-tab="home" class="active" onclick="switchView('home')"><span class="ic">🌙</span>오늘</button>
-    <button data-tab="input" onclick="openNewForm()"><span class="ic">✍️</span>사주 보기</button>
-    <button data-tab="list" onclick="switchView('list')"><span class="ic">📒</span>저장 목록</button>
-    <button data-tab="my" onclick="switchView('my')"><span class="ic">👤</span>내 정보</button>
+    <button data-tab="home" class="active" onclick="switchView('home')"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" /></svg>오늘</button>
+    <button data-tab="saju" onclick="switchView('saju')"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M9 9h6M9 13h6" /></svg>사주</button>
+    <button data-tab="compat" onclick="switchView('compat')"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>궁합</button>
+    <button data-tab="tarot" onclick="switchView('tarot')"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="10" height="15" rx="2" /><path d="M14 7.5l3.8 1a2 2 0 0 1 1.4 2.4l-2.6 9.6" /><path d="M9 10.5l.8 1.6 1.7.2-1.3 1.2.4 1.7L9 14.4l-1.6.8.4-1.7-1.3-1.2 1.7-.2z" /></svg>타로</button>
+    <button data-tab="my" onclick="switchView('my')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>내 정보</button>
   </nav>
+
+  <div class="modal" id="share-modal" onclick="if(event.target===this)closeShare()">
+    <div class="modal-box">
+      <img id="share-img" alt="공유용 운세 카드" />
+      <p class="muted small" style="margin:10px 0">사진을 길게 눌러 저장하거나 아래 버튼으로 공유하세요.</p>
+      <div class="row">
+        <button class="btn" id="share-go" onclick="doShare()">공유하기</button>
+        <button class="btn line" onclick="closeShare()">닫기</button>
+      </div>
+    </div>
+  </div>
 
   <div class="toast" id="toast"></div>
 
@@ -262,600 +370,9 @@
   <script src="./texts.js"></script>
   <script src="./regions.js"></script>
   <script src="./fortune.js"></script>
-  <script>
-  (function () {
-    'use strict';
-    const S = window.Saju, T = window.SajuTexts;
-    const $ = id => document.getElementById(id);
-    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const pad = n => String(n).padStart(2, '0');
-
-    const REGIONS = window.SajuRegions;
-    // 저장된 지역 이름("경기 수원")을 [시도, 시군, 경도]로
-    function resolveCity(name) {
-      const key = (REGIONS.some(([sd, list]) => list.some(([c]) => name === sd + ' ' + c)) ? name : window.SajuRegionLegacy[name]) || '서울 서울';
-      for (const [sd, list] of REGIONS) for (const [c, lon] of list) if (key === sd + ' ' + c) return [sd, c, lon];
-      return ['서울', '서울', 126.98];
-    }
-    function cityLabel(name) { const [sd, c] = resolveCity(name); return sd === c ? sd : (sd === '해외·모름' ? c : sd + ' ' + c); }
-    const HOUR_LABEL = ['자', '축', '축', '인', '인', '묘', '묘', '진', '진', '사', '사', '오', '오', '미', '미', '신', '신', '유', '유', '술', '술', '해', '해', '자'];
-
-    // ---------- 토스트 ----------
-    let toastTimer;
-    function toast(msg) {
-      const el = $('toast'); el.textContent = msg; el.classList.add('show');
-      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
-    }
-    window.toast = toast;
-
-    // ---------- 저장소: 로그인 전에는 이 폰, 로그인 후에는 Firebase ----------
-    const LOCAL_KEY = 'saju_profiles_v1';
-    const MAIN_KEY = 'saju_main_id';
-    const Store = {
-      cloudProfiles: null, // 로그인 상태면 배열
-      user: null,
-      cloudError: '',
-      local() { try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]'); } catch (e) { return []; } },
-      setLocal(list) { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(list)); } catch (e) {} },
-      list() {
-        const l = (this.user && this.cloudProfiles) ? this.cloudProfiles : this.local();
-        return l.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      },
-      get(id) { return this.list().find(p => p.id === id); },
-      async save(p) {
-        if (this.user && window.SajuCloud) {
-          try { await window.SajuCloud.save(p); return; }
-          catch (e) { console.warn(e); toast('클라우드 저장에 실패해 이 폰에 저장했어요.'); }
-        }
-        const l = this.local().filter(x => x.id !== p.id); l.push(p); this.setLocal(l);
-      },
-      async remove(id) {
-        if (this.user && window.SajuCloud) {
-          try { await window.SajuCloud.remove(id); } catch (e) { console.warn(e); toast('삭제에 실패했어요.'); }
-        }
-        this.setLocal(this.local().filter(x => x.id !== id));
-        if (this.mainId() === id) localStorage.removeItem(MAIN_KEY);
-      },
-      mainId() { try { return localStorage.getItem(MAIN_KEY); } catch (e) { return null; } },
-      setMain(id) { try { localStorage.setItem(MAIN_KEY, id); } catch (e) {} },
-      main() {
-        const list = this.list();
-        return list.find(p => p.id === this.mainId()) || list[list.length - 1] || null;
-      }
-    };
-    window.SajuStore = Store;
-
-    // Firebase 모듈이 로그인 상태가 바뀔 때 호출
-    window.onCloudChange = function (state) {
-      Store.user = state.user;
-      Store.cloudProfiles = state.profiles;
-      Store.cloudError = state.error || '';
-      $('header-user').textContent = state.user ? (state.user.email.split('@')[0] + ' 님') : '로그인';
-      rerender();
-    };
-
-    // ---------- 프로필 → 사주 계산 ----------
-    function calcProfile(p) {
-      const city = [null, resolveCity(p.city)[2]];
-      return S.calculate({
-        calendar: p.calendar === 'solar' ? 'solar' : 'lunar',
-        isLeap: p.calendar === 'leap',
-        year: +p.year, month: +p.month, day: +p.day,
-        hour: p.hour === '' || p.hour === null || p.hour === undefined ? null : +p.hour,
-        minute: +(p.minute || 0),
-        gender: p.gender, longitude: city[1], correct: p.correct !== false
-      });
-    }
-    const resultCache = new Map();
-    function cachedCalc(p) {
-      const key = JSON.stringify([p.calendar, p.year, p.month, p.day, p.hour, p.minute, p.gender, p.city, p.correct]);
-      if (!resultCache.has(key)) resultCache.set(key, calcProfile(p));
-      return resultCache.get(key);
-    }
-
-    function birthText(p, r) {
-      const cal = p.calendar === 'solar' ? '양력' : p.calendar === 'leap' ? '음력(윤)' : '음력';
-      const time = (p.hour === '' || p.hour == null) ? '시간 모름' : `${pad(p.hour)}:${pad(p.minute || 0)}`;
-      return `${cal} ${p.year}.${p.month}.${p.day} ${time}`;
-    }
-
-    // ---------- 화면 전환 ----------
-    let currentView = 'home';
-    let currentResultId = null; // 결과 화면에 보이는 프로필 (저장 전이면 null)
-    let draftProfile = null;
-    window.switchView = function (name) {
-      currentView = name;
-      document.querySelectorAll('.page-view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
-      const tab = name === 'result' ? 'input' : name;
-      document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      if (name === 'home') renderHome();
-      if (name === 'list') renderList();
-      if (name === 'my') renderMy();
-      window.scrollTo(0, 0);
-    };
-    function rerender() {
-      if (currentView === 'home') renderHome();
-      if (currentView === 'list') renderList();
-      if (currentView === 'my') renderMy();
-      if (currentView === 'result' && currentResultId) {
-        const p = Store.get(currentResultId); if (p) renderResult(p, true);
-      }
-    }
-
-    // ---------- 입력 폼 ----------
-    function fillOptions(sel, items, value) {
-      sel.innerHTML = items.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
-      if (value !== undefined && [...sel.options].some(o => o.value === String(value))) sel.value = String(value);
-    }
-    function setupForm() {
-      const years = []; for (let y = 2049; y >= 1900; y--) years.push([y, y + '년']);
-      fillOptions($('f-year'), years, 1990);
-      fillOptions($('f-month'), Array.from({ length: 12 }, (_, i) => [i + 1, (i + 1) + '월']), 1);
-      const hours = [['', '시간 모름']];
-      for (let h = 0; h < 24; h++) hours.push([h, `${pad(h)}시 (${HOUR_LABEL[h]}시 무렵)`]);
-      fillOptions($('f-hour'), hours, '');
-      fillOptions($('f-minute'), Array.from({ length: 60 }, (_, i) => [i, pad(i) + '분']), 0);
-      fillOptions($('f-sido'), REGIONS.map(([sd]) => [sd, sd]), '서울');
-      $('f-sido').addEventListener('change', () => fillCities());
-      fillCities();
-      ['f-year', 'f-month'].forEach(id => $(id).addEventListener('change', updateDays));
-      document.querySelectorAll('input[name=cal]').forEach(r => r.addEventListener('change', updateDays));
-      $('f-day').addEventListener('change', updateHint);
-      $('f-hour').addEventListener('change', () => { $('f-minute').disabled = $('f-hour').value === ''; });
-      $('f-minute').disabled = true;
-      updateDays();
-      $('saju-form').addEventListener('submit', onSubmit);
-    }
-    function fillCities(value) {
-      const list = (REGIONS.find(([sd]) => sd === $('f-sido').value) || REGIONS[0])[1];
-      fillOptions($('f-city'), list.map(([c]) => [c, c]), value);
-    }
-    function setCity(name) { const [sd, c] = resolveCity(name); $('f-sido').value = sd; fillCities(c); }
-    function calValue() { return document.querySelector('input[name=cal]:checked').value; }
-    function updateDays() {
-      const y = +$('f-year').value, m = +$('f-month').value, cal = calValue();
-      let max;
-      if (cal === 'solar') max = new Date(y, m, 0).getDate();
-      else max = S.lunarMonthLength(y, m, cal === 'leap') || 30;
-      const keep = Math.min(+$('f-day').value || 1, max);
-      fillOptions($('f-day'), Array.from({ length: max }, (_, i) => [i + 1, (i + 1) + '일']), keep);
-      updateHint();
-    }
-    function updateHint() {
-      const y = +$('f-year').value, m = +$('f-month').value, d = +$('f-day').value, cal = calValue();
-      const hint = $('f-date-hint');
-      if (cal === 'solar') {
-        const l = S.solarToLunar(y, m, d);
-        hint.textContent = l ? `음력 ${l.y}년 ${l.isLeap ? '윤' : ''}${l.m}월 ${l.d}일` : '';
-      } else {
-        const leap = S.leapMonthOf(y);
-        const s = S.lunarToSolar(y, m, d, cal === 'leap');
-        if (cal === 'leap' && leap !== m) hint.textContent = leap ? `${y}년은 윤${leap}월만 있어요.` : `${y}년에는 윤달이 없어요.`;
-        else hint.textContent = s ? `양력 ${s.y}년 ${s.m}월 ${s.d}일` : '';
-      }
-    }
-    window.openNewForm = function () {
-      $('saju-form').reset();
-      $('f-id').value = '';
-      $('form-title').textContent = '사주 보기';
-      $('f-year').value = '1990'; $('f-month').value = '1'; setCity('서울 서울');
-      $('f-hour').value = ''; $('f-minute').disabled = true;
-      updateDays(); $('f-day').value = '1'; updateHint();
-      $('f-error').textContent = '';
-      switchView('input');
-    };
-    window.openEditForm = function (id) {
-      const p = Store.get(id); if (!p) return;
-      $('f-id').value = p.id; $('form-title').textContent = p.name + ' 정보 수정';
-      $('f-name').value = p.name;
-      document.querySelector(`input[name=gender][value="${p.gender}"]`).checked = true;
-      document.querySelector(`input[name=cal][value="${p.calendar}"]`).checked = true;
-      $('f-year').value = p.year; $('f-month').value = p.month; updateDays(); $('f-day').value = p.day; updateHint();
-      $('f-hour').value = p.hour === null || p.hour === undefined ? '' : p.hour;
-      $('f-minute').value = p.minute || 0; $('f-minute').disabled = $('f-hour').value === '';
-      setCity(p.city); $('f-correct').checked = p.correct !== false;
-      $('f-error').textContent = '';
-      switchView('input');
-    };
-    function onSubmit(e) {
-      e.preventDefault();
-      const p = {
-        id: $('f-id').value || ('p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
-        name: $('f-name').value.trim() || '이름 없음',
-        gender: document.querySelector('input[name=gender]:checked').value,
-        calendar: calValue(),
-        year: +$('f-year').value, month: +$('f-month').value, day: +$('f-day').value,
-        hour: $('f-hour').value === '' ? null : +$('f-hour').value,
-        minute: $('f-hour').value === '' ? 0 : +$('f-minute').value,
-        city: $('f-sido').value + ' ' + $('f-city').value,
-        correct: $('f-correct').checked,
-        createdAt: Date.now()
-      };
-      const existing = $('f-id').value ? Store.get($('f-id').value) : null;
-      if (existing) p.createdAt = existing.createdAt || p.createdAt;
-      try { calcProfile(p); } catch (err) { $('f-error').textContent = err.message; return; }
-      if (existing) {
-        Store.save(p).then(() => { toast('수정했어요.'); renderResult(p, true); switchView('result'); });
-      } else {
-        draftProfile = p;
-        renderResult(p, false);
-        switchView('result');
-      }
-    }
-
-    // ---------- 결과 화면 ----------
-    function charBox(type, idx) {
-      const el = type === 'stem' ? S.STEM_EL[idx] : S.BRANCH_EL[idx];
-      const hanja = type === 'stem' ? S.STEMS[idx] : S.BRANCHES[idx];
-      const ko = type === 'stem' ? S.STEMS_KO[idx] : S.BRANCHES_KO[idx];
-      return `<div class="pchar el-${el}">${hanja}<small>${ko}·${S.ELEMENTS[el]}</small></div>`;
-    }
-    function currentDaewoon(r) {
-      const age = new Date().getFullYear() - r.solar.y + 1; // 한국식 나이
-      let cur = null;
-      for (const d of r.daewoon.list) if (age >= d.age) cur = d;
-      return { age, cur };
-    }
-    function yearCard(year, r) {
-      const yp = S.yearPillarFor(year);
-      const god = S.tenGod(r.pillars.day.stem, yp.stem);
-      const bgod = S.tenGodOfBranch(r.pillars.day.stem, yp.branch);
-      const rel = S.branchRelation(yp.branch, r.pillars.day.branch);
-      const relText = rel === '충' ? ' 일지와 충이 있어 이사·이직·관계 변화 등 움직임이 많을 수 있어요.' : rel === '합' ? ' 일지와 합이 들어 좋은 인연이나 협력이 생기기 쉬워요.' : '';
-      return `<h3>${year}년 ${S.pillarName(yp)}(${S.pillarHanja(yp)})년 · ${S.ANIMALS[yp.branch]}띠 해 <span class="pill">${god}</span><span class="pill">${bgod}</span></h3><p>${T.yearly[god]}${relText}</p>`;
-    }
-
-    function renderResult(p, saved) {
-      currentResultId = saved ? p.id : null;
-      let r;
-      try { r = cachedCalc(p); } catch (e) { $('view-result').innerHTML = `<div class="card"><p class="err">${esc(e.message)}</p></div>`; return; }
-      const ds = r.pillars.day.stem;
-      const dm = T.dayMaster[ds];
-      const labels = { hour: '시주', day: '일주', month: '월주', year: '년주' };
-
-      const cols = r.details.map(d => {
-        if (d.empty) return `<div class="pcol"><div class="plabel">${labels[d.key]}</div><div class="pgod">&nbsp;</div><div class="pchar empty">?</div><div class="pchar empty">?</div><div class="pgod">시간 모름</div></div>`;
-        return `<div class="pcol ${d.key === 'day' ? 'me' : ''}">
-          <div class="plabel">${labels[d.key]}</div>
-          <div class="pgod">${d.stemGod}</div>
-          ${charBox('stem', d.stem)}
-          ${charBox('branch', d.branch)}
-          <div class="pgod">${d.branchGod}</div>
-          <div class="phidden">${d.hidden.map(h => S.STEMS[h]).join(' ')}</div>
-          <div class="pstage">${d.stage}</div>
-        </div>`;
-      }).join('');
-
-      const max = Math.max(...r.counts, 1);
-      const bars = r.counts.map((c, i) => `<div class="el-bar"><span class="t-${i}"><b>${S.ELEMENTS_HANJA[i]}</b> ${S.ELEMENTS[i]}</span><div class="el-track"><div class="el-fill el-${i}" style="width:${c / max * 100}%"></div></div><b>${c}</b></div>`).join('');
-      const elNotes = [];
-      r.counts.forEach((c, i) => { if (c >= 3) elNotes.push(T.elementExcess[i]); if (c === 0) elNotes.push(T.elementLack[i]); });
-      if (!elNotes.length) elNotes.push('다섯 가지 기운이 고르게 퍼져 있어 어느 한쪽으로 치우치지 않는 편이에요.');
-
-      const godsSorted = Object.entries(r.godCounts).sort((a, b) => b[1] - a[1]);
-      const topGods = godsSorted.slice(0, 2).map(([g]) => g);
-      const lk = T.lucky[r.luckyEl];
-
-      const lunarText = r.lunar ? `음력 ${r.lunar.y}.${r.lunar.isLeap ? '윤' : ''}${r.lunar.m}.${r.lunar.d}` : '';
-      const timeNote = !r.timeKnown ? '시간 모름 (시주 제외)' :
-        (p.correct !== false ? `${pad(r.clock.h)}:${pad(r.clock.m)} → 보정 ${pad(r.correctedTime.h)}:${pad(r.correctedTime.m)}${r.offset.dst ? ' (서머타임 반영)' : ''}` : `${pad(r.clock.h)}:${pad(r.clock.m)} (보정 안 함)`);
-
-      const { age, cur } = currentDaewoon(r);
-      const dws = r.daewoon.list.map(d => `<div class="dw ${cur && cur.age === d.age ? 'now' : ''}"><div class="age">${d.age}세~</div><div class="ch"><span class="t-${S.STEM_EL[d.stem]}">${S.STEMS[d.stem]}</span><span class="t-${S.BRANCH_EL[d.branch]}">${S.BRANCHES[d.branch]}</span></div><div class="gd">${d.stemGod}<br>${d.branchGod}</div></div>`).join('');
-
-      const thisYear = new Date().getFullYear();
-      const showNext = new Date().getMonth() >= 10; // 11월부터 내년 운세도 함께
-
-      $('view-result').innerHTML = `
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-            <h2 style="margin:0">${esc(p.name)}님의 사주</h2>
-            <button class="btn sm ghost" onclick="${saved ? `openEditForm('${p.id}')` : `switchView('input')`}">${saved ? '수정' : '다시 입력'}</button>
-          </div>
-          <dl class="info-grid" style="margin-top:10px">
-            <dt>생년월일</dt><dd>양력 ${r.solar.y}.${r.solar.m}.${r.solar.d} · ${lunarText}</dd>
-            <dt>태어난 시간</dt><dd>${timeNote}</dd>
-            <dt>태어난 곳</dt><dd>${esc(cityLabel(p.city))}</dd>
-            <dt>띠 · 성별</dt><dd>${S.pillarName(r.pillars.year)}년 ${r.animal}띠 · ${p.gender === 'M' ? '남성' : '여성'}</dd>
-          </dl>
-          <div class="pillar-table">${cols}</div>
-          <p class="muted small" style="margin-top:8px">위 칸: 천간 · 아래 칸: 지지 · 작은 글씨: 십성, 지장간, 12운성. 보라색 테두리가 <b>나(일간)</b>예요.</p>
-          ${saved ? '' : `<button class="btn block" style="margin-top:12px" onclick="saveDraft()">📒 저장하기</button>`}
-        </div>
-
-        <div class="card">
-          <h2>🌱 타고난 성격 · ${dm.title}</h2>
-          <p>${dm.body}</p>
-          <div class="kv"><b>강점</b><span>${dm.good}</span><b>조심할 점</b><span>${dm.care}</span></div>
-          <h3>일주 ${S.pillarName(r.pillars.day)}(${S.pillarHanja(r.pillars.day)})</h3>
-          <p>나를 받치는 자리(일지)에 <b>${r.details[1].branchGod}</b>의 기운이 있어요. ${T.tenGod[r.details[1].branchGod].body}</p>
-        </div>
-
-        <div class="card" id="areas-card">
-          <h2>🔍 분야별 운세</h2>
-          <div id="areas"></div>
-        </div>
-
-        <div class="card">
-          <h2>☯ 오행 분포</h2>
-          <div class="el-bars">${bars}</div>
-          ${elNotes.map(t => `<p>${t}</p>`).join('')}
-        </div>
-
-        <div class="card">
-          <h2>⚖️ 사주의 힘 · ${r.strength}</h2>
-          <p>${T.strength[r.strength]}</p>
-          <h3>나에게 힘이 되는 기운: <span class="t-${r.luckyEl}">${S.ELEMENTS[r.luckyEl]}(${S.ELEMENTS_HANJA[r.luckyEl]})</span></h3>
-          <div class="kv">
-            <b>행운의 색</b><span>${lk.color}</span>
-            <b>좋은 방향</b><span>${lk.direction}</span>
-            <b>행운 숫자</b><span>${lk.numbers}</span>
-            <b>음식</b><span>${lk.taste}</span>
-            <b>추천 활동</b><span>${lk.action}</span>
-          </div>
-          <p class="muted small" style="margin-top:8px">사주의 강약과 부족한 오행으로 간단히 고른 기운이에요. 정밀한 용신 판단과는 다를 수 있어요.</p>
-        </div>
-
-        <div class="card">
-          <h2>🔮 내 안의 두드러진 기운</h2>
-          ${topGods.map(g => `<h3>${g} <span class="muted small">· ${T.tenGod[g].short}</span></h3><p>${T.tenGod[g].body} <span class="muted">${T.tenGod[g].care}</span></p>`).join('')}
-          <div style="margin-top:8px">${godsSorted.map(([g, c]) => `<span class="pill">${g} ${c}</span>`).join('')}</div>
-        </div>
-
-        <div class="card">
-          <h2>🧭 대운 (10년마다 바뀌는 큰 흐름)</h2>
-          <p class="muted small">${r.daewoon.forward ? '순행' : '역행'} · ${r.daewoon.startAge}세부터 시작 (지금 한국 나이 ${age}세)</p>
-          <div class="dw-scroll">${dws}</div>
-          ${cur ? `<p><b>지금은 ${cur.age}세 대운 ${S.pillarName(cur)}(${S.pillarHanja(cur)})</b> · ${T.daewoonShort[cur.stemGod]}예요. ${T.tenGod[cur.stemGod].body}</p>` : `<p>아직 첫 대운이 시작되기 전이에요.</p>`}
-        </div>
-
-        <div class="card">
-          <h2>📅 해마다의 운세</h2>
-          ${yearCard(thisYear, r)}
-          ${showNext ? yearCard(thisYear + 1, r) : ''}
-        </div>
-
-        ${saved ? `<div class="row" style="margin-bottom:12px">
-          <button class="btn line" onclick="setMainProfile('${p.id}')">${Store.mainId() === p.id ? '⭐ 대표 사주' : '☆ 대표로 설정'}</button>
-          <button class="btn danger" onclick="deleteProfile('${p.id}')">삭제</button>
-        </div>` : ''}
-      `;
-      areaState.profile = p;
-      drawAreas();
-      if (areaState.scroll) { areaState.scroll = false; requestAnimationFrame(() => $('areas-card').scrollIntoView({ block: 'start' })); }
-      const now = $('view-result').querySelector('.dw.now');
-      if (now) requestAnimationFrame(() => { now.parentElement.scrollLeft = Math.max(0, now.offsetLeft - now.parentElement.offsetLeft - 8); });
-    }
-    const areaState = { profile: null, tab: 'work', year: new Date().getFullYear(), scroll: false };
-    const starStr = n => '★'.repeat(n) + '☆'.repeat(5 - n);
-    function drawAreas() {
-      const p = areaState.profile; if (!p) return;
-      const box = $('areas'); if (!box) return;
-      const thisYear = new Date().getFullYear();
-      const showNext = new Date().getMonth() >= 10;
-      if (!showNext) areaState.year = thisYear;
-      const r = cachedCalc(p);
-      const areas = SajuFortune.analyze(r, p.gender, areaState.year);
-      const a = areas.find(x => x.key === areaState.tab) || areas[0];
-      box.innerHTML = `
-        ${showNext ? `<div class="year-toggle">${[thisYear, thisYear + 1].map(y => `<button class="btn sm ${y === areaState.year ? '' : 'ghost'}" onclick="setAreaYear(${y})">${y}년</button>`).join('')}</div>` : ''}
-        <div class="area-tabs">${areas.map(x => `<button class="area-tab ${x.key === a.key ? 'active' : ''}" onclick="setAreaTab('${x.key}')">${x.icon} ${x.title.split('·')[0].replace('운', '')}</button>`).join('')}</div>
-        <div class="area-head"><h3 style="margin:4px 0">${a.icon} ${a.title}</h3><span class="stars">${starStr(a.stars)}</span></div>
-        <p class="muted small" style="margin:2px 0 6px">타고난 성향</p>
-        ${a.nature.map(t => `<p>${t}</p>`).join('')}
-        <div class="area-year"><b>${areaState.year}년 흐름</b><p style="margin:4px 0 0">${a.year}</p></div>
-        ${a.note ? `<p class="muted small" style="margin-top:8px">${a.note}</p>` : ''}
-      `;
-    }
-    window.setAreaTab = function (k) { areaState.tab = k; drawAreas(); };
-    window.setAreaYear = function (y) { areaState.year = y; drawAreas(); };
-    window.openArea = function (id, key) {
-      const p = Store.get(id); if (!p) return;
-      areaState.tab = key; areaState.scroll = true;
-      switchView('result'); renderResult(p, true);
-    };
-
-    window.saveDraft = async function () {
-      if (!draftProfile) return;
-      const p = draftProfile; draftProfile = null;
-      const first = Store.list().length === 0;
-      await Store.save(p);
-      if (first) Store.setMain(p.id);
-      toast(Store.user ? '저장했어요. 다른 기기에서도 볼 수 있어요.' : '이 폰에 저장했어요.');
-      renderResult(p, true);
-    };
-    window.showProfile = function (id) {
-      const p = Store.get(id); if (!p) return;
-      renderResult(p, true); switchView('result');
-    };
-    window.setMainProfile = function (id) {
-      Store.setMain(id); toast('대표 사주로 정했어요. 오늘 탭에 표시돼요.');
-      rerender(); if (currentView === 'result') { const p = Store.get(id); if (p) renderResult(p, true); }
-    };
-    window.deleteProfile = async function (id) {
-      const p = Store.get(id); if (!p) return;
-      if (!confirm(`${p.name}님의 사주를 삭제할까요?`)) return;
-      await Store.remove(id); toast('삭제했어요.'); switchView('list');
-    };
-
-    // ---------- 오늘의 운세 ----------
-    let dayOffset = 0;
-    window.shiftDay = function (n) { dayOffset = n === 0 ? 0 : dayOffset + n; renderHome(); };
-    window.pickMain = function (id) { Store.setMain(id); renderHome(); };
-    function renderHome() {
-      const el = $('view-home');
-      const list = Store.list();
-      const main = Store.main();
-      if (!main) {
-        el.innerHTML = `<div class="card empty-state"><div class="big">🌙</div><h2>내 사주를 먼저 입력해 주세요</h2><p class="muted">생년월일시를 입력하면 사주 풀이와 함께<br>매일 바뀌는 오늘의 운세를 볼 수 있어요.</p><button class="btn" style="margin-top:12px" onclick="openNewForm()">사주 입력하기</button></div>
-        ${Store.user ? '' : `<div class="card"><p class="muted small" style="margin:0">이미 저장한 사주가 있다면 <a href="#" onclick="switchView('my');return false">로그인</a>해서 불러오세요.</p></div>`}`;
-        return;
-      }
-      let r; try { r = cachedCalc(main); } catch (e) { el.innerHTML = `<div class="card"><p class="err">${esc(e.message)}</p></div>`; return; }
-      const now = new Date(); now.setDate(now.getDate() + dayOffset);
-      const y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
-      const dp = S.dayPillarForDate(y, m, d);
-      const ds = r.pillars.day.stem;
-      const god = S.tenGod(ds, dp.stem);
-      const info = T.daily[god];
-      const rel = S.branchRelation(dp.branch, r.pillars.day.branch);
-      let score = info.score + (rel === '합' ? 6 : rel === '충' ? -10 : 0);
-      if (S.STEM_EL[dp.stem] === r.luckyEl || S.BRANCH_EL[dp.branch] === r.luckyEl) score += 5;
-      score = Math.max(40, Math.min(98, score));
-      const stars = Math.round(score / 20);
-      const week = ['일', '월', '화', '수', '목', '금', '토'][now.getDay()];
-      const dayLabel = dayOffset === 0 ? '오늘' : dayOffset === 1 ? '내일' : dayOffset === -1 ? '어제' : `${m}월 ${d}일`;
-      const lk = T.lucky[r.luckyEl];
-      const others = list.length > 1 ? `<div class="card"><h2>다른 사람 운세 보기</h2><div>${list.map(p => `<button class="btn sm ${p.id === main.id ? '' : 'ghost'}" style="margin:0 6px 6px 0" onclick="pickMain('${p.id}')">${esc(p.name)}</button>`).join('')}</div></div>` : '';
-
-      el.innerHTML = `
-        <div class="today-hero">
-          <div class="date-nav">
-            <button onclick="shiftDay(-1)" aria-label="이전 날">‹</button>
-            <span onclick="shiftDay(0)" style="cursor:pointer">${y}.${pad(m)}.${pad(d)} (${week}) · ${S.pillarName(dp)}(${S.pillarHanja(dp)})일</span>
-            <button onclick="shiftDay(1)" aria-label="다음 날">›</button>
-          </div>
-          <div class="who">${esc(main.name)}님의 ${dayLabel} 운세</div>
-          <div class="ttl">${info.title}</div>
-          <div class="score"><b>${score}</b><span>점</span><span class="stars">${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span></div>
-          <p>${info.body}</p>
-          ${rel ? `<p>${T.relation[rel]}</p>` : ''}
-          <div class="chip-row"><span class="chip">오늘의 기운 · ${god}</span><span class="chip">행운의 색 · ${lk.color.split(' · ')[0]}</span><span class="chip">행운 숫자 · ${lk.numbers}</span></div>
-        </div>
-        <div class="card">
-          <h2>${esc(main.name)}님 한눈에 보기</h2>
-          <p style="margin:0 0 8px"><b>${T.dayMaster[ds].title}</b> · ${r.strength} · ${r.animal}띠</p>
-          <div style="display:flex;gap:6px;justify-content:center;margin:8px 0">
-            ${['hour', 'day', 'month', 'year'].map(k => r.pillars[k] ? `<div style="text-align:center">${charBox('stem', r.pillars[k].stem)}${charBox('branch', r.pillars[k].branch)}</div>` : `<div style="text-align:center"><div class="pchar empty">?</div><div class="pchar empty">?</div></div>`).join('')}
-          </div>
-          <p class="muted small" style="margin:10px 0 0">${new Date().getFullYear()}년 분야별 운세</p>
-          <div class="mini-areas">${SajuFortune.analyze(r, main.gender, new Date().getFullYear()).map(a => `<div class="mini-area" onclick="openArea('${main.id}','${a.key}')">${a.icon} ${a.title.split('·')[0].replace('운', '')}<span class="stars">${starStr(a.stars)}</span></div>`).join('')}</div>
-          <button class="btn block ghost" onclick="showProfile('${main.id}')">전체 사주 풀이 보기</button>
-        </div>
-        ${others}
-      `;
-    }
-
-    // ---------- 저장 목록 ----------
-    function renderList() {
-      const el = $('view-list');
-      const list = Store.list();
-      const note = Store.user
-        ? (Store.cloudError ? `<div class="sync-note warn">⚠️ ${esc(Store.cloudError)}</div>` : `<div class="sync-note">☁️ ${esc(Store.user.email)} 계정에 저장돼요. 다른 기기에서도 같은 목록이 보여요.</div>`)
-        : `<div class="sync-note">📱 지금은 이 폰에만 저장돼요. <a href="#" onclick="switchView('my');return false">로그인</a>하면 계정에 보관돼요.</div>`;
-      if (!list.length) {
-        el.innerHTML = `<div class="card">${note}<div class="empty-state"><div class="big">📒</div><p class="muted">저장한 사주가 없어요.<br>가족, 친구의 사주도 저장해 두고 볼 수 있어요.</p><button class="btn" onclick="openNewForm()">사주 추가하기</button></div></div>`;
-        return;
-      }
-      const mainId = (Store.main() || {}).id;
-      el.innerHTML = `<div class="card">${note}
-        <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">저장 목록 (${list.length})</h2><button class="btn sm" onclick="openNewForm()">+ 추가</button></div>
-        <div style="margin-top:6px">${list.map(p => {
-          let r = null; try { r = cachedCalc(p); } catch (e) {}
-          const ds = r ? r.pillars.day.stem : 0;
-          return `<div class="person" onclick="showProfile('${p.id}')">
-            <div class="avatar el-${S.STEM_EL[ds]}">${r ? S.STEMS[ds] : '?'}</div>
-            <div class="meta"><div class="nm">${esc(p.name)}</div><div class="sub">${birthText(p)}${r ? ' · ' + S.pillarName(r.pillars.day) + '일주 · ' + r.animal + '띠' : ''}</div></div>
-            <button class="star-btn ${p.id === mainId ? 'on' : ''}" title="대표 사주" onclick="event.stopPropagation();setMainProfile('${p.id}')">★</button>
-          </div>`;
-        }).join('')}</div>
-        <p class="muted small" style="margin-bottom:0">★ 대표 사주는 '오늘' 탭에 운세가 표시돼요.</p>
-      </div>`;
-    }
-
-    // ---------- 내 정보 / 로그인 ----------
-    let authMode = 'login';
-    window.setAuthMode = function (m) { authMode = m; renderMy(); };
-    function renderMy() {
-      const el = $('view-my');
-      const cloud = window.SajuCloud;
-      if (!cloud) {
-        el.innerHTML = `<div class="card"><h2>내 정보</h2><p class="muted">로그인 기능을 불러오는 중이에요. 인터넷 연결을 확인해 주세요. 로그인 없이도 사주 보기와 저장은 이 폰에서 쓸 수 있어요.</p></div>`;
-        return;
-      }
-      if (Store.user) {
-        el.innerHTML = `<div class="card"><h2>내 정보</h2>
-          <p><b>${esc(Store.user.email)}</b></p>
-          <p class="muted">저장한 사주 ${Store.list().length}개가 계정에 보관되어 있어요.</p>
-          ${Store.cloudError ? `<div class="sync-note warn">⚠️ ${esc(Store.cloudError)}</div>` : ''}
-          <button class="btn line block" onclick="doLogout()">로그아웃</button>
-        </div>`;
-        return;
-      }
-      const isSignup = authMode === 'signup';
-      el.innerHTML = `<div class="card">
-        <h2>${isSignup ? '회원가입' : '로그인'}</h2>
-        <p class="muted small">로그인하면 저장한 사주를 계정에 보관하고 다른 기기에서도 볼 수 있어요. 이 폰에 저장해 둔 사주는 로그인할 때 계정으로 옮겨져요.</p>
-        <form onsubmit="doAuth(event)">
-          <div class="field"><label class="lbl" for="a-email">이메일</label><input type="email" id="a-email" required autocomplete="email" /></div>
-          <div class="field"><label class="lbl" for="a-pw">비밀번호${isSignup ? ' (6자 이상)' : ''}</label><input type="password" id="a-pw" required minlength="6" autocomplete="${isSignup ? 'new-password' : 'current-password'}" /></div>
-          <button class="btn block" type="submit">${isSignup ? '가입하기' : '로그인'}</button>
-          <p class="err" id="a-error"></p>
-        </form>
-        <div class="row" style="margin-top:4px">
-          <button class="btn line sm" onclick="setAuthMode('${isSignup ? 'login' : 'signup'}')">${isSignup ? '이미 계정이 있어요' : '처음이에요 (회원가입)'}</button>
-          ${isSignup ? '' : `<button class="btn line sm" onclick="doReset()">비밀번호 찾기</button>`}
-        </div>
-      </div>`;
-    }
-    window.doAuth = async function (e) {
-      e.preventDefault();
-      const email = $('a-email').value.trim(), pw = $('a-pw').value;
-      $('a-error').textContent = '';
-      try {
-        if (authMode === 'signup') await window.SajuCloud.signUp(email, pw);
-        else await window.SajuCloud.signIn(email, pw);
-        toast('로그인했어요.');
-        switchView('home');
-      } catch (err) { $('a-error').textContent = window.SajuCloud.errorMessage(err); }
-    };
-    window.doReset = async function () {
-      const email = ($('a-email') || {}).value;
-      if (!email) { $('a-error').textContent = '이메일을 먼저 입력해 주세요.'; return; }
-      try { await window.SajuCloud.reset(email.trim()); toast('비밀번호 재설정 메일을 보냈어요.'); }
-      catch (err) { $('a-error').textContent = window.SajuCloud.errorMessage(err); }
-    };
-    window.doLogout = async function () { await window.SajuCloud.signOut(); toast('로그아웃했어요.'); };
-    window.addEventListener('cloud-ready', () => { if (currentView === 'my') renderMy(); });
-
-    // ---------- 홈 화면 추가 안내 ----------
-    const standalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
-    window.dismissIosTip = function () { $('ios-install-tip').style.display = 'none'; try { localStorage.setItem('saju_ios_tip_dismissed', '1'); } catch (e) {} };
-    window.dismissAndroidTip = function () { $('android-install-tip').style.display = 'none'; try { localStorage.setItem('saju_android_tip_dismissed', '1'); } catch (e) {} };
-    (function () {
-      try {
-        const ua = navigator.userAgent || '';
-        const isIos = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-        const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//.test(ua);
-        if (isIos && isSafari && !standalone && localStorage.getItem('saju_ios_tip_dismissed') !== '1') $('ios-install-tip').style.display = 'block';
-      } catch (e) {}
-    })();
-    let deferredPrompt = null;
-    window.addEventListener('beforeinstallprompt', e => {
-      e.preventDefault(); deferredPrompt = e;
-      try { if (localStorage.getItem('saju_android_tip_dismissed') !== '1') $('android-install-tip').style.display = 'block'; } catch (err) {}
-    });
-    window.installApp = async function () {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice.catch(() => null);
-      deferredPrompt = null; $('android-install-tip').style.display = 'none';
-    };
-    window.addEventListener('appinstalled', () => { $('android-install-tip').style.display = 'none'; });
-
-    // ---------- 시작 ----------
-    setupForm();
-    renderHome();
-
-    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js', { scope: './' })
-          .then(reg => console.log('[PWA] 서비스 워커 등록 완료:', reg.scope))
-          .catch(err => console.warn('[PWA] 서비스 워커 등록 실패:', err));
-      });
-    }
-  })();
-  </script>
+  <script src="./extra.js"></script>
+  <script src="./tarot.js"></script>
+  <script src="./app.js"></script>
 
   <!-- Firebase: 위렌트와 같은 프로젝트(werental-db)의 이메일 로그인 사용. 저장 위치: saju_users/{uid}/profiles/{id} -->
   <script type="module">
