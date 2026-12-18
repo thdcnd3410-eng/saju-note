@@ -394,10 +394,9 @@
     box.innerHTML = `
       ${showNext ? `<div class="tabs">${[thisYear, thisYear + 1].map(y => `<button class="tab ${y === areaState.year ? 'active' : ''}" onclick="setAreaYear(${y})">${y}년</button>`).join('')}</div>` : ''}
       <div class="tabs">${areas.map(x => `<button class="tab ${x.key === a.key ? 'active' : ''}" onclick="setAreaTab('${x.key}')">${x.icon} ${x.title.split('·')[0].replace('운', '')}</button>`).join('')}</div>
-      <div class="area-head"><h3 style="margin:2px 0">${a.icon} ${a.title}</h3><span class="stars">${starStr(a.stars)}</span></div>
-      <p class="muted small" style="margin:4px 0 6px">타고난 성향</p>
-      ${a.nature.map(t => `<p>${t}</p>`).join('')}
-      <div class="area-year"><b>${areaState.year}년 흐름</b><p style="margin:4px 0 0">${a.year}</p></div>
+      <div class="area-head"><h3 style="margin:2px 0">${a.icon} ${areaState.year}년 ${a.title}</h3><span class="stars">${starStr(a.yearStars || a.stars)}</span></div>
+      <div class="area-year" style="margin-top:6px"><b>${areaState.year}년 ${S.pillarName(S.yearPillarFor(areaState.year))}년의 흐름</b>${(a.yearLines || [a.year]).map(t => `<p style="margin:6px 0 0">${t}</p>`).join('')}</div>
+      <details class="nature"><summary>타고난 성향 보기 <span class="muted small">· 해마다 같은 내용 · ${starStr(a.stars)}</span></summary>${a.nature.map(t => `<p>${t}</p>`).join('')}</details>
       ${a.note ? `<p class="muted small" style="margin-top:8px">${a.note}</p>` : ''}`;
   }
   window.setAreaTab = k => { areaState.tab = k; drawAreas(); };

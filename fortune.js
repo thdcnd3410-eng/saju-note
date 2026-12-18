@@ -46,10 +46,19 @@
     '충': ['이동·이직·부서 변경 같은 변화가 생기기 쉬워요.', '관계에 변화가 생기기 쉬우니 대화를 자주 하세요.', '큰 지출이 생길 수 있으니 미리 대비하세요.', '이동이 잦으니 안전과 컨디션을 챙기세요.', '환경이 바뀌어 집중이 흐트러지기 쉬워요.', '가까운 사람과 부딪히기 쉬우니 한 템포 쉬어 가세요.'],
     '합': ['좋은 협력자를 만나 일이 순조로워요.', '인연이 맺어지기 좋은 해예요.', '함께하는 일에서 이익이 나요.', '마음이 편안해 컨디션이 좋아요.', '좋은 선생님이나 동료를 만나요.', '사람 복이 따르는 해예요.']
   };
+  // 그해 천간 십성이 분야별로 주는 영향 (+1 좋음, -1 조심)
+  const GOD_STAR = {
+    '비견': [0, 0, -1, 1, 0, 1], '겁재': [0, -1, -1, -1, 0, -1], '식신': [1, 1, 1, 0, 0, 1], '상관': [0, 0, 1, -1, 0, 0], '편재': [1, 1, 1, -1, -1, 1],
+    '정재': [1, 1, 1, 1, 0, 1], '편관': [-1, -1, -1, -1, 0, -1], '정관': [1, 1, 1, 1, 1, 1], '편인': [0, -1, -1, -1, 1, 0], '정인': [1, 0, 1, 1, 1, 1]
+  };
   function addYearDetail(areas, yGod, yBranchGroup, yRel) {
     areas.forEach(a => {
       const i = AREA_IDX[a.key]; if (i === undefined) return;
-      a.year += ' ' + GOD_YEAR[yGod][i] + ' ' + BRANCH_YEAR[yBranchGroup][i] + (REL_YEAR[yRel] ? ' ' + REL_YEAR[yRel][i] : '');
+      // 그해에만 해당하는 문장을 맨 앞에 두어 연도마다 첫인상이 달라지게 함
+      a.yearLines = [GOD_YEAR[yGod][i], a.year, BRANCH_YEAR[yBranchGroup][i]].concat(REL_YEAR[yRel] ? [REL_YEAR[yRel][i]] : []);
+      a.year = a.yearLines.join(' ');
+      const rel = yRel === '합' ? 1 : yRel === '충' && i !== 2 ? -1 : 0;
+      a.yearStars = Math.max(1, Math.min(5, a.stars + GOD_STAR[yGod][i] + rel));
     });
   }
 

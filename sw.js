@@ -1,7 +1,8 @@
 // 사주노트 서비스 워커: 같은 주소의 앱 화면 파일만 캐시하고, Firebase 등 외부 요청은 건드리지 않습니다.
 // 앱을 수정해 올릴 때는 아래 버전 번호를 올려 주세요.
-const CACHE = 'saju-shell-v6';
+const CACHE = 'saju-shell-v7';
 const DATA = 'saju-data'; // 대표 사주와 알림 기록 (버전이 바뀌어도 지우지 않음)
+const V = '?v=6';
 const SHELL = ['./', './index.html', './saju.js', './texts.js', './texts2.js', './regions.js', './fortune.js', './extra.js', './tarot-minor.js', './tarot.js', './extra2.js', './extra3.js', './app.js', './manifest.json', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 // 알림용 운세 계산 엔진 (실패해도 앱 캐시는 정상 동작)
@@ -9,7 +10,7 @@ self.window = self;
 try { importScripts('./saju.js', './texts.js', './regions.js'); } catch (e) { console.warn('[SW] 엔진 불러오기 실패', e); }
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(f => f.endsWith('.js') ? f + V : f)).catch(() => {})).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -31,7 +32,8 @@ self.addEventListener('fetch', e => {
   if (url.pathname.endsWith('/__main.json') || url.pathname.endsWith('/__last.json')) return;
   // 네트워크 우선(최신 화면), 3.5초 안에 응답이 없거나 오프라인이면 저장본 사용
   const fromCache = () => caches.match(req, { cacheName: CACHE }).then(r => r || caches.match('./index.html'));
-  const net = fetch(req).then(res => {
+  // 브라우저 HTTP 캐시(최대 10분)를 거치지 않고 항상 서버에 새 파일이 있는지 확인
+  const net = fetch(req.mode === 'navigate' ? req.url : req, { cache: 'no-cache' }).then(res => {
     if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;
   });
