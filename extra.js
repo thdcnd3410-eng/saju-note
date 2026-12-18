@@ -39,7 +39,7 @@
       '나를 다스리는 기운 위에 앉아 스스로에게 엄격하고 책임감이 강해요. 압박 속에서 성장해요.',
       '나를 도와주는 기운 위에 앉아 마음이 넉넉하고 주변의 도움을 잘 받아요.'
     ][rel];
-    return { name, scene, harmony, stage, stageText: STAGE_TEXT[stage], god, godText: T.tenGod[god].body, animal: S.ANIMALS[d.branch] };
+    return { name, scene, harmony, stage, stageText: STAGE_TEXT[stage], god, godText: window.SajuTexts2.spouse[god], animal: S.ANIMALS[d.branch] };
   }
 
   // ---------- 신살 ----------
@@ -117,9 +117,14 @@
     const goodHours = good.filter(b => b >= 3 && b <= 11).slice(0, 2).map(b => `${HOUR_RANGE[b]}(${S.BRANCHES_KO[b]}시)`);
     const badHours = bad.map(b => `${HOUR_RANGE[b]}(${S.BRANCHES_KO[b]}시)`);
     const items = LUCKY_ITEMS[r.luckyEl];
+    const T2 = window.SajuTexts2, ds = r.pillars.day.stem;
+    const bgod = S.tenGodOfBranch(ds, dp.branch), stage = S.stageOf(ds, dp.branch);
+    // 일·돈·사랑은 날마다 천간 기준과 지지 기준을 번갈아 써서 반복을 줄임
+    const area = mod(dayIndex, 2) === 0 ? DAILY_AREA[god] : T2.dailyArea2[bgod];
+    const kw = KEYWORDS[god].slice(0, 2).concat(KEYWORDS[bgod].find(k => !KEYWORDS[god].includes(k)) || KEYWORDS[bgod][2]);
     return {
-      keywords: KEYWORDS[god],
-      work: DAILY_AREA[god][0], money: DAILY_AREA[god][1], love: DAILY_AREA[god][2],
+      keywords: kw, flow: `${T2.dailyStage[stage]} ${T2.dailyBranch[bgod]}`, bgod, stage,
+      work: area[0], money: area[1], love: area[2],
       goodHours, badHours, item: items[mod(dayIndex, items.length)]
     };
   }
@@ -146,7 +151,7 @@
       out.push({
         label: `${solarMonth}월`, sub: `${S.STEMS_KO[stem]}${S.BRANCHES_KO[branch]}월`,
         god, stars: Math.max(1, Math.min(5, Math.round(score / 20))),
-        text: MONTH_LINE[god] + (rel === '충' ? ' 일지와 충이 있어 변동이 많아요.' : rel === '합' ? ' 일지와 합이라 사람 운이 좋아요.' : ''),
+        text: MONTH_LINE[god] + ' ' + window.SajuTexts2.monthBranch[S.tenGodOfBranch(ds, branch)] + (rel === '충' ? ' 일지와 충이 있어 변동이 많아요.' : rel === '합' ? ' 일지와 합이라 사람 운이 좋아요.' : ''),
         nextYear: i === 11
       });
     }
@@ -159,8 +164,8 @@
     const rel = S.branchRelation(d.branch, db);
     const lines = [
       `${d.age}세부터 10년(${d.fromYear}~${d.fromYear + 9}년)은 ${S.pillarName(d)}(${S.pillarHanja(d)}) 대운이에요.`,
-      `앞의 5년은 천간 ${S.STEMS[d.stem]}의 ${d.stemGod} 기운이 강해요. ${T.tenGod[d.stemGod].body}`,
-      `뒤의 5년은 지지 ${S.BRANCHES[d.branch]}의 ${d.branchGod} 기운이 강해요. ${T.yearly[d.branchGod].split('. ')[0]}.`
+      `앞의 5년은 천간 ${S.STEMS[d.stem]}의 ${d.stemGod} 기운이 강해요. ${window.SajuTexts2.periodEarly[d.stemGod]}`,
+      `뒤의 5년은 지지 ${S.BRANCHES[d.branch]}의 ${d.branchGod} 기운이 강해요. ${window.SajuTexts2.periodLate[d.branchGod]}`
     ];
     if (rel === '충') lines.push('대운의 지지가 일지와 충을 이뤄 이사·이직·관계 변화 같은 큰 움직임이 생기기 쉬운 시기예요.');
     if (rel === '합') lines.push('대운의 지지가 일지와 합을 이뤄 좋은 인연과 협력이 따르는 시기예요.');
@@ -177,18 +182,19 @@
     let score = 62;
     const parts = [];
     const sa = A.day.stem, sb = B.day.stem;
-    const nameA = pa.name, nameB = pb.name;
+    const safe = n => String(n || '').replace(/[<>&"'`\\]/g, '');
+    const nameA = safe(pa.name), nameB = safe(pb.name);
 
     // 1) 일간: 성격 궁합
     let mind;
-    if (mod(sa - sb, 10) === 5) { score += 18; mind = `두 사람의 일간 ${S.STEMS[sa]}·${S.STEMS[sb]}이 천간합을 이뤄요. 처음 만나도 오래 안 사이처럼 끌리는, 궁합에서 가장 좋게 보는 인연이에요.`; }
+    if (mod(sa - sb, 10) === 5) { score += 18; mind = `두 사람의 일간이 ${S.STEMS[sa]}·${S.STEMS[sb]} 천간합을 이뤄요. 처음 만나도 오래 안 사이처럼 끌리는, 궁합에서 가장 좋게 보는 인연이에요.`; }
     else {
       const ea = S.STEM_EL[sa], eb = S.STEM_EL[sb], rel = mod(eb - ea, 5);
       if (rel === 0) { score += 6; mind = `두 사람 모두 ${S.ELEMENTS[ea]} 기운의 일간이라 생각과 가치관이 비슷해요. 친구처럼 편하지만 둘 다 고집을 부리면 평행선을 달릴 수 있어요.`; }
       else if (rel === 1) { score += 10; mind = `${iga(nameA + '님')} ${eulreul(nameB + '님')} 자연스럽게 키워 주는 관계(${S.ELEMENTS[ea]}→${S.ELEMENTS[eb]})예요. ${nameA}님이 많이 베풀고 ${nameB}님은 그 안에서 편안함을 느껴요.`; }
       else if (rel === 4) { score += 10; mind = `${iga(nameB + '님')} ${eulreul(nameA + '님')} 자연스럽게 키워 주는 관계(${S.ELEMENTS[eb]}→${S.ELEMENTS[ea]})예요. ${nameB}님이 든든한 버팀목이 되어 줘요.`; }
-      else if (rel === 2) { score -= 2; mind = `${iga(nameA + '님')} ${eulreul(nameB + '님')} 이끄는 관계(${S.ELEMENTS[ea]}가 ${S.ELEMENTS[eb]}를 다스림)예요. 끌림과 긴장이 함께 있어 설레지만, 한쪽이 주도권을 너무 쥐지 않게 조심하세요.`; }
-      else { score -= 2; mind = `${iga(nameB + '님')} ${eulreul(nameA + '님')} 이끄는 관계(${S.ELEMENTS[eb]}가 ${S.ELEMENTS[ea]}를 다스림)예요. 강한 끌림이 있지만 서로의 방식을 존중하는 노력이 필요해요.`; }
+      else if (rel === 2) { score -= 2; mind = `${iga(nameA + '님')} ${eulreul(nameB + '님')} 이끄는 관계(${iga(S.ELEMENTS[ea])} ${eulreul(S.ELEMENTS[eb])} 다스림)예요. 끌림과 긴장이 함께 있어 설레지만, 한쪽이 주도권을 너무 쥐지 않게 조심하세요.`; }
+      else { score -= 2; mind = `${iga(nameB + '님')} ${eulreul(nameA + '님')} 이끄는 관계(${iga(S.ELEMENTS[eb])} ${eulreul(S.ELEMENTS[ea])} 다스림)예요. 강한 끌림이 있지만 서로의 방식을 존중하는 노력이 필요해요.`; }
     }
     parts.push({ title: '성격 궁합 (일간)', text: mind });
 

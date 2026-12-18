@@ -94,13 +94,18 @@ window.SajuTarot = (function () {
     { no: 'K', ko: '왕', en: 'King', key: '통솔 · 책임 · 권위', up: '{area}를 이끄는 리더의 자리에 서요. 책임지는 만큼 인정받아요.', rev: '{area}에서 고집과 통제가 지나쳐요. 남의 의견도 들으세요.', adv: '책임지고 결정하기' }
   ];
   const josa = w => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c % 28 !== 0 ? '이' : '가'; };
-  SUITS.forEach(s => RANKS.forEach(r => {
-    const fill = t => t.replace('{area}가', s.area + josa(s.area)).replace('{area}', s.area);
+  const MINOR = window.SajuTarotMinor || [];
+  SUITS.forEach((s, si) => RANKS.forEach((r, ri) => {
+    const m = MINOR[si] && MINOR[si][ri];
+    if (m) {
+      const [img, key, up, rev, love, work, money, advice] = m;
+      CARDS.push({ no: r.no, name: `${s.name} ${r.ko}`, en: `${r.en} of ${s.en}`, sym: s.sym, key, img, suit: si, minor: true, up, rev, love, work, money, advice });
+      return;
+    }
+    const fill = t => t.replace('{area}가', s.area + josa(s.area)).replace('{area}를', s.area + (josa(s.area) === '이' ? '을' : '를')).replace('{area}', s.area);
     CARDS.push({
-      no: r.no, name: `${s.name} ${r.ko}`, en: `${r.en} of ${s.en}`, sym: s.sym, key: r.key, minor: true,
-      up: fill(r.up), rev: fill(r.rev),
-      love: `${s.love} — ${r.key.split(' · ')[0]}의 흐름`, work: `${s.work} — ${r.key.split(' · ')[0]}의 흐름`, money: `${s.money} — ${r.key.split(' · ')[0]}의 흐름`,
-      advice: `${s.short}을 담아 ${r.adv}`
+      no: r.no, name: `${s.name} ${r.ko}`, en: `${r.en} of ${s.en}`, sym: s.sym, key: r.key, suit: si, minor: true,
+      up: fill(r.up), rev: fill(r.rev), love: s.love, work: s.work, money: s.money, advice: r.adv
     });
   }));
 

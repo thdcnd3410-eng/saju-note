@@ -3,6 +3,8 @@
 (function () {
   'use strict';
   const S = window.Saju;
+  const bat = w => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
+  const iga = w => w + (bat(w) ? '이' : '가'), gwa = w => w + (bat(w) ? '과' : '와');
 
   // 십성 → 다섯 갈래
   const GROUP = { '비견': 'bi', '겁재': 'bi', '식신': 'sik', '상관': 'sik', '편재': 'jae', '정재': 'jae', '편관': 'gwan', '정관': 'gwan', '편인': 'in', '정인': 'in' };
@@ -80,9 +82,9 @@
       const n = g[spouseGroup];
       if (n === 0) { t.push(`${male ? '남성' : '여성'}에게 연인·배우자를 뜻하는 ${spouseName}이 원국에 드러나 있지 않아요. 인연이 저절로 오기보다 내가 움직일 때 만나는 편이니 모임이나 소개에 적극적으로 나서 보세요. 늦게 만난 인연이 오래가요.`); sc -= 0.5; }
       else if (n >= 3) { t.push(`연인·배우자를 뜻하는 ${spouseName}이 많아 이성에게 인기가 많고 인연도 자주 와요. 다만 선택지가 많은 만큼 마음이 흔들리기 쉬우니 한 사람에게 집중할 때 운이 좋아져요.`); sc += 0.3; }
-      else if (has(main) && has(sub)) { t.push(`${main}과 ${sub}이 함께 있어 안정적인 만남과 설레는 만남이 모두 찾아와요. 결혼 상대는 편안한 쪽을 고를수록 좋아요.`); }
-      else if (has(main)) { t.push(`${main}이 있어 진지하고 안정적인 연애를 해요. 한번 마음을 주면 오래가고 결혼으로 이어지기 쉬운 사주예요.`); sc += 0.5; }
-      else { t.push(`${sub}이 있어 끌림이 강하고 설레는 연애를 즐겨요. 열정적인 만큼 서로의 생활 방식을 맞추는 노력이 필요해요.`); }
+      else if (has(main) && has(sub)) { t.push(`${gwa(main)} ${iga(sub)} 함께 있어 안정적인 만남과 설레는 만남이 모두 찾아와요. 결혼 상대는 편안한 쪽을 고를수록 좋아요.`); }
+      else if (has(main)) { t.push(`${iga(main)} 있어 진지하고 안정적인 연애를 해요. 한번 마음을 주면 오래가고 결혼으로 이어지기 쉬운 사주예요.`); sc += 0.5; }
+      else { t.push(`${iga(sub)} 있어 끌림이 강하고 설레는 연애를 즐겨요. 열정적인 만큼 서로의 생활 방식을 맞추는 노력이 필요해요.`); }
       const partner = {
         '비견': '배우자 자리(일지)에 비견이 있어 친구 같은 편안한 관계를 원해요. 대등하게 존중해 주는 사람이 잘 맞아요.',
         '겁재': '배우자 자리에 겁재가 있어 서로 자존심이 부딪히기 쉬워요. 돈 문제는 미리 분명히 하면 관계가 오래가요.',
@@ -140,7 +142,7 @@
       const over = [], lack = [];
       r.counts.forEach((c, i) => { if (c >= 3) over.push(i); if (c === 0) lack.push(i); });
       over.forEach(i => { t.push(`${S.ELEMENTS[i]} 기운이 많아 ${ORGANS[i]} 쪽이 과로하기 쉬워요. ${ORGAN_TIP[i]}에 신경 쓰세요.`); sc -= 0.3; });
-      lack.forEach(i => { t.push(`${S.ELEMENTS[i]} 기운이 없어 ${ORGANS[i]} 쪽이 약해지기 쉬워요. ${ORGAN_TIP[i]}가 도움이 돼요.`); sc -= 0.3; });
+      lack.forEach(i => { t.push(`${S.ELEMENTS[i]} 기운이 없어 ${ORGANS[i]} 쪽이 약해지기 쉬워요. ${iga(ORGAN_TIP[i])} 도움이 돼요.`); sc -= 0.3; });
       if (!over.length && !lack.length) {
         const weakest = r.counts.indexOf(Math.min(...r.counts));
         t.push(`오행이 고르게 있어 타고난 체질이 비교적 무난해요. 가장 적은 ${S.ELEMENTS[weakest]} 기운과 관련된 ${ORGANS[weakest]} 쪽만 챙기면 좋아요.`);

@@ -1,8 +1,8 @@
 // 사주노트 서비스 워커: 같은 주소의 앱 화면 파일만 캐시하고, Firebase 등 외부 요청은 건드리지 않습니다.
 // 앱을 수정해 올릴 때는 아래 버전 번호를 올려 주세요.
-const CACHE = 'saju-shell-v4';
+const CACHE = 'saju-shell-v5';
 const DATA = 'saju-data'; // 대표 사주와 알림 기록 (버전이 바뀌어도 지우지 않음)
-const SHELL = ['./', './index.html', './saju.js', './texts.js', './regions.js', './fortune.js', './extra.js', './tarot.js', './extra2.js', './app.js', './manifest.json', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
+const SHELL = ['./', './index.html', './saju.js', './texts.js', './texts2.js', './regions.js', './fortune.js', './extra.js', './tarot-minor.js', './tarot.js', './extra2.js', './extra3.js', './app.js', './manifest.json', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 // 알림용 운세 계산 엔진 (실패해도 앱 캐시는 정상 동작)
 self.window = self;
@@ -21,17 +21,22 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (req.method !== 'GET') return;
+  // Firebase SDK(버전 고정 파일)는 한 번 받으면 저장본 사용 → 오프라인에서도 로그인 상태 유지
+  if (url.origin === 'https://www.gstatic.com' && url.pathname.startsWith('/firebasejs/')) {
+    e.respondWith(caches.open(CACHE).then(c => c.match(req).then(hit => hit || fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; }))));
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('/__main.json') || url.pathname.endsWith('/__last.json')) return;
-  // 네트워크 우선: 항상 최신 화면을 받고, 오프라인일 때만 저장본 사용
-  e.respondWith(
-    fetch(req)
-      .then(res => {
-        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
-        return res;
-      })
-      .catch(() => caches.match(req, { cacheName: CACHE }).then(r => r || caches.match('./index.html')))
-  );
+  // 네트워크 우선(최신 화면), 3.5초 안에 응답이 없거나 오프라인이면 저장본 사용
+  const fromCache = () => caches.match(req, { cacheName: CACHE }).then(r => r || caches.match('./index.html'));
+  const net = fetch(req).then(res => {
+    if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+    return res;
+  });
+  const slow = new Promise(resolve => setTimeout(() => caches.match(req, { cacheName: CACHE }).then(r => r && resolve(r)), 3500));
+  e.respondWith(Promise.race([net.catch(fromCache), slow]));
 });
 
 // ---------- 매일 운세 알림 ----------

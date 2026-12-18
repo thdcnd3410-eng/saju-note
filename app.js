@@ -1,7 +1,7 @@
 // 사주노트 화면 동작
 (function () {
   'use strict';
-  const S = window.Saju, T = window.SajuTexts, F = window.SajuFortune, X = window.SajuExtra, TAROT = window.SajuTarot, X2 = window.SajuExtra2;
+  const S = window.Saju, T = window.SajuTexts, F = window.SajuFortune, X = window.SajuExtra, TAROT = window.SajuTarot, X2 = window.SajuExtra2, X3 = window.SajuExtra3;
   const $ = id => document.getElementById(id);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad = n => String(n).padStart(2, '0');
@@ -26,26 +26,56 @@
   window.toast = toast;
 
   // ---------- 저장소: 로그인 전에는 이 폰, 로그인 후에는 Firebase ----------
-  const LOCAL_KEY = 'saju_profiles_v1', MAIN_KEY = 'saju_main_id';
+  const LOCAL_KEY = 'saju_profiles_v1', MAIN_KEY = 'saju_main_id', CLOUD_CACHE = 'saju_cloud_cache';
+  // 이름에 들어간 HTML 특수문자는 저장·표시 전에 모두 제거 (화면에 코드가 끼어드는 것 방지)
+  const cleanName = n => String(n || '').replace(/[<>&"'`\\]/g, '').trim().slice(0, 20) || '이름 없음';
+  const cleanP = p => (p && p.name === cleanName(p.name)) ? p : { ...p, name: cleanName(p && p.name) };
+  window.cleanName = cleanName;
+  const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
+  const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const Store = {
-    cloudProfiles: null, user: null, cloudError: '',
-    local() { try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]'); } catch (e) { return []; } },
-    setLocal(list) { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(list)); } catch (e) {} },
+    // user: undefined = 아직 로그인 상태 확인 전, null = 로그아웃, 객체 = 로그인
+    cloudProfiles: null, user: undefined, cloudError: '',
+    local() { return readJSON(LOCAL_KEY, []); },
+    setLocal(list) { writeJSON(LOCAL_KEY, list); },
+    cache() { return readJSON(CLOUD_CACHE, null); },
     list() {
-      const l = (this.user && this.cloudProfiles) ? this.cloudProfiles : this.local();
-      return l.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      let l;
+      if (this.user && this.cloudProfiles) {
+        // 클라우드 목록 + 클라우드 저장에 실패해 이 폰에 남은 사주
+        const ids = new Set(this.cloudProfiles.map(p => p.id));
+        l = this.cloudProfiles.concat(this.local().filter(p => !ids.has(p.id)));
+      } else if (this.user === undefined || (this.user && !this.cloudProfiles && !this.cloudError)) {
+        // 로그인 확인 중이거나 오프라인: 마지막으로 본 계정 목록을 먼저 보여 줌
+        const c = this.cache();
+        l = c ? c.profiles.concat(this.local().filter(p => !c.profiles.some(x => x.id === p.id))) : this.local();
+      } else l = this.local();
+      return l.map(cleanP).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     },
     get(id) { return this.list().find(p => p.id === id); },
+    saveLocal(p) { const l = this.local().filter(x => x.id !== p.id); l.push(p); this.setLocal(l); },
     async save(p) {
+      p = cleanP(p);
       if (this.user && this.cloudProfiles && window.SajuCloud) {
-        try { await window.SajuCloud.save(p); return; } catch (e) { console.warn(e); toast('클라우드 저장에 실패해 이 폰에 저장했어요.'); }
+        // 서버 응답을 기다리지 않고 바로 화면에 반영 (오프라인이면 연결될 때 전송)
+        this.cloudProfiles = this.cloudProfiles.filter(x => x.id !== p.id).concat(p);
+        window.SajuCloud.save(p).catch(e => {
+          console.warn(e); this.saveLocal(p);
+          toast('클라우드 저장에 실패해 이 폰에 보관했어요. 다음 로그인 때 다시 올려요.');
+        });
+        return;
       }
-      const l = this.local().filter(x => x.id !== p.id); l.push(p); this.setLocal(l);
+      this.saveLocal(p);
     },
     async remove(id) {
-      if (this.user && window.SajuCloud) { try { await window.SajuCloud.remove(id); } catch (e) { console.warn(e); } }
+      let ok = true;
+      if (this.user && this.cloudProfiles && window.SajuCloud && this.cloudProfiles.some(p => p.id === id)) {
+        this.cloudProfiles = this.cloudProfiles.filter(p => p.id !== id);
+        window.SajuCloud.remove(id).catch(e => { console.warn(e); toast('클라우드에서 삭제하지 못했어요. 연결을 확인해 주세요.'); });
+      }
       this.setLocal(this.local().filter(x => x.id !== id));
       if (this.mainId() === id) try { localStorage.removeItem(MAIN_KEY); } catch (e) {}
+      return ok;
     },
     mainId() { try { return localStorage.getItem(MAIN_KEY); } catch (e) { return null; } },
     setMain(id) { try { localStorage.setItem(MAIN_KEY, id); } catch (e) {} },
@@ -55,6 +85,8 @@
 
   window.onCloudChange = function (state) {
     Store.user = state.user; Store.cloudProfiles = state.profiles; Store.cloudError = state.error || '';
+    if (state.user && state.profiles && state.fromServer !== false) writeJSON(CLOUD_CACHE, { uid: state.user.uid, profiles: state.profiles });
+    if (!state.user) { try { localStorage.removeItem(CLOUD_CACHE); } catch (e) {} }
     $('header-user').textContent = state.user ? (state.user.email.split('@')[0] + ' 님') : '로그인';
     rerender();
   };
@@ -94,7 +126,7 @@
   window.switchView = function (name) {
     currentView = name;
     document.querySelectorAll('.page-view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
-    const tab = (name === 'result' || name === 'input') ? 'saju' : ['newyear', 'tti', 'dream'].includes(name) ? 'home' : name;
+    const tab = (name === 'result' || name === 'input') ? 'saju' : ['newyear', 'tti', 'dream', 'calendar'].includes(name) ? 'home' : name;
     document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     if (name === 'home') renderHome();
     if (name === 'saju') renderList();
@@ -104,14 +136,23 @@
     if (name === 'newyear') renderNewYear();
     if (name === 'tti') renderTti();
     if (name === 'dream') renderDream();
+    if (name === 'calendar') renderCalendar();
     window.scrollTo(0, 0);
   };
+  // 앱을 다시 열었을 때 날짜가 바뀌었으면 오늘 화면을 새로 그림
+  let lastDay = new Date().toDateString();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    const d = new Date().toDateString();
+    if (d !== lastDay) { lastDay = d; dayOffset = 0; ttiOffset = 0; tarotState.picks = []; rerender(); if (currentView === 'tarot') renderTarot(); if (currentView === 'tti') renderTti(); }
+  });
   function rerender() {
     if (currentView === 'home') renderHome();
     if (currentView === 'saju') renderList();
     if (currentView === 'compat') renderCompat();
     if (currentView === 'my') renderMy();
     if (currentView === 'newyear') renderNewYear();
+    if (currentView === 'calendar') renderCalendar();
     if (currentView === 'result' && currentResultId) { const p = Store.get(currentResultId); if (p) renderResult(p, true); }
   }
   const needProfile = (msg) => `<div class="card empty-state">${moonArt()}<h2 style="justify-content:center">${msg}</h2><p class="muted">생년월일시를 입력하면 사주 풀이와 함께<br>오늘의 운세, 궁합을 볼 수 있어요.</p><button class="btn" style="margin-top:12px" onclick="openNewForm()">사주 입력하기</button></div>`;
@@ -150,7 +191,9 @@
   function setCity(name) { const [sd, c] = resolveCity(name); $('f-sido').value = sd; fillCities(c); }
   const calValue = () => document.querySelector('input[name=cal]:checked').value;
   function updateDays() {
-    const y = +$('f-year').value, m = +$('f-month').value, cal = calValue();
+    const y = +$('f-year').value, cal = calValue();
+    if (cal === 'leap') { const lp = S.leapMonthOf(y); if (lp && +$('f-month').value !== lp) $('f-month').value = String(lp); }
+    const m = +$('f-month').value;
     const max = cal === 'solar' ? new Date(y, m, 0).getDate() : (S.lunarMonthLength(y, m, cal === 'leap') || 30);
     const keep = Math.min(+$('f-day').value || 1, max);
     fillOptions($('f-day'), Array.from({ length: max }, (_, i) => [i + 1, (i + 1) + '일']), keep);
@@ -259,7 +302,7 @@
           <button class="btn sm ghost" onclick="${saved ? `openEditForm('${p.id}')` : `switchView('input')`}">${saved ? '수정' : '다시 입력'}</button>
         </div>
         <dl class="info-grid">
-          <dt>생년월일</dt><dd>양력 ${r.solar.y}.${r.solar.m}.${r.solar.d} · ${lunarText}</dd>
+          <dt>생년월일</dt><dd>양력 ${r.solar.y}.${r.solar.m}.${r.solar.d}${lunarText ? ' · ' + lunarText : ''}</dd>
           <dt>태어난 시간</dt><dd>${timeNote}</dd>
           <dt>태어난 곳</dt><dd>${esc(cityLabel(p.city))}</dd>
           <dt>띠 · 별자리</dt><dd>${S.pillarName(r.pillars.year)}년 ${r.animal}띠 · ${X.zodiac(r.solar.m, r.solar.d)} · ${p.gender === 'M' ? '남성' : '여성'}</dd>
@@ -320,6 +363,14 @@
 
       <div class="card" id="month-card"><h2>월별 운세</h2><div id="months"></div></div>
 
+      <div class="card"><h2>전문가 보기<span class="hz">합충형파해 · 공망 · 납음</span></h2>
+        <button class="btn block line" onclick="toggleExpert(this)" aria-expanded="false">펼쳐 보기</button>
+        <div class="expert" hidden>${expertHtml(r)}</div></div>
+
+      <div class="card"><h2>AI에게 더 물어보기</h2>
+        <p class="small muted" style="margin-top:0">이 사주의 만세력 요약을 복사해 ChatGPT, Claude 같은 AI에 붙여 넣으면 더 자유롭게 질문할 수 있어요. 사주노트는 내용을 어디에도 보내지 않아요.</p>
+        <button class="btn block ghost" onclick="copyAiPrompt('${p.id}')">AI 질문 문장 복사</button></div>
+
       ${saved ? `<div class="row" style="margin-bottom:12px">
         <button class="btn line" onclick="setMainProfile('${p.id}')">${Store.mainId() === p.id ? '★ 대표 사주' : '☆ 대표로 설정'}</button>
         <button class="btn danger" onclick="deleteProfile('${p.id}')">삭제</button>
@@ -365,11 +416,18 @@
     const p = areaState.profile, box = $('months'); if (!p || !box) return;
     const r = calc(p), thisYear = new Date().getFullYear(), showNext = new Date().getMonth() >= 10;
     if (!showNext) monthState.year = thisYear;
-    const nowM = new Date().getMonth() + 1, list = X.monthly(r, monthState.year);
+    const list = X.monthly(r, monthState.year), cur = currentSajuMonth();
     box.innerHTML = `
       ${showNext ? `<div class="tabs">${[thisYear, thisYear + 1].map(y => `<button class="tab ${y === monthState.year ? 'active' : ''}" onclick="setMonthYear(${y})">${y}년</button>`).join('')}</div>` : ''}
       <p class="muted small" style="margin-top:0">사주의 달은 절기로 바뀌어요. 각 달은 그달 초 절입일(4~8일 무렵)부터예요.</p>
-      <div class="month-list">${list.map(m => `<div class="month ${monthState.year === thisYear && +m.label.replace('월', '') === nowM && !m.nextYear ? 'now' : ''}"><div class="m">${m.nextYear ? '다음해 ' : ''}${m.label}<small>${m.sub}</small></div><div class="t">${m.text}</div><span class="stars">${starStr(m.stars)}</span></div>`).join('')}</div>`;
+      <div class="month-list">${list.map((m, i) => `<div class="month ${monthState.year === cur.year && i === cur.idx ? 'now' : ''}"><div class="m">${m.nextYear ? '다음해 ' : ''}${m.label}<small>${m.sub}</small></div><div class="t">${m.text}</div><span class="stars">${starStr(m.stars)}</span></div>`).join('')}</div>`;
+  }
+  // 오늘이 속한 사주 달 (절기 기준): year = 그 달이 속한 사주 해, idx = 0(寅월)~11(丑월)
+  function currentSajuMonth() {
+    const n = new Date();
+    const r = S.calculate({ calendar: 'solar', year: n.getFullYear(), month: n.getMonth() + 1, day: n.getDate(), hour: n.getHours(), minute: n.getMinutes(), longitude: 135, correct: false, gender: 'M' });
+    const y = r.pillars.year.idx === S.yearPillarFor(n.getFullYear()).idx ? n.getFullYear() : n.getFullYear() - 1;
+    return { year: y, idx: ((r.pillars.month.branch - 2) % 12 + 12) % 12 };
   }
   window.setMonthYear = y => { monthState.year = y; drawMonths(); };
   window.openArea = function (id, key) {
@@ -405,7 +463,8 @@
   // ---------- 오늘 ----------
   let dayOffset = 0;
   window.shiftDay = n => { dayOffset = n === 0 ? 0 : dayOffset + n; renderHome(); };
-  window.pickMain = id => { Store.setMain(id); renderHome(); };
+  let homePick = null; // 홈에서 잠깐 보는 다른 사람 (대표 사주는 그대로)
+  window.pickMain = id => { homePick = id === Store.main()?.id ? null : id; renderHome(); };
   function todayData(main) {
     const r = calc(main);
     const now = new Date(); now.setDate(now.getDate() + dayOffset);
@@ -421,9 +480,9 @@
   }
   function renderHome() {
     const el = $('view-home');
-    const list = Store.list(), main = Store.main();
+    const list = Store.list(), main = (homePick && Store.get(homePick)) || Store.main();
     if (!main) {
-      el.innerHTML = needProfile('내 사주를 먼저 입력해 주세요') + (Store.user ? '' : `<div class="card"><p class="muted small" style="margin:0">이미 저장한 사주가 있다면 <a href="#" onclick="switchView('my');return false">로그인</a>해서 불러오세요.</p></div>`) +
+      el.innerHTML = needProfile('내 사주를 먼저 입력해 주세요') + `<div class="promise"><span>🚫 광고 없음</span><span>💸 결제 없음</span><span>📐 규칙 기반 풀이</span></div>` + (Store.user ? '' : `<div class="card"><p class="muted small" style="margin:0">이미 저장한 사주가 있다면 <a href="#" onclick="switchView('my');return false">로그인</a>해서 불러오세요.</p></div>`) +
         `<div class="quick-grid"><button class="quick" onclick="switchView('tarot')"><div class="q-ic">🃏</div><b>오늘의 타로</b><span>사주 없이도 볼 수 있어요</span></button><button class="quick" onclick="switchView('tti')"><div class="q-ic">🐯</div><b>띠별 운세</b><span>오늘 내 띠의 운세</span></button><button class="quick" onclick="switchView('dream')"><div class="q-ic">💭</div><b>꿈해몽</b><span>어젯밤 꿈 찾아보기</span></button><button class="quick" onclick="openNewForm()"><div class="q-ic">✍️</div><b>사주 입력</b><span>1분이면 충분해요</span></button></div>`;
       return;
     }
@@ -433,7 +492,7 @@
     const dayLabel = dayOffset === 0 ? '오늘' : dayOffset === 1 ? '내일' : dayOffset === -1 ? '어제' : `${m}월 ${d}일`;
     const lk = T.lucky[r.luckyEl];
     const tarotToday = loadTarotToday();
-    syncMainToSW(main);
+    syncMainToSW(Store.main());
     el.innerHTML = `
       <div class="today-hero">
         <div class="date-nav">
@@ -447,7 +506,7 @@
           <div class="ring" style="--p:${score}"><div>${score}</div></div>
           <div><div class="stars" style="font-size:18px">${starStr(Math.round(score / 20))}</div><div class="chip-row" style="margin-top:6px">${more.keywords.map(k => `<span class="chip gold">#${k}</span>`).join('')}</div></div>
         </div>
-        <p style="margin-top:12px">${info.body}</p>
+        <p style="margin-top:12px">${info.body} ${more.flow}</p>
         ${rel ? `<p>${T.relation[rel]}</p>` : ''}
         <div class="chip-row"><span class="chip">오늘의 기운 · ${god}</span><span class="chip">행운의 색 · ${lk.color.split(' · ')[0]}</span><span class="chip">행운 아이템 · ${more.item}</span></div>
       </div>
@@ -464,7 +523,9 @@
         </div>
       </div>
 
+      ${attendCard()}
       <div class="quick-grid" style="margin-bottom:12px">
+        <button class="quick" onclick="switchView('calendar')"><div class="q-ic">📅</div><b>운세 달력</b><span>이달의 좋은 날 · 길일</span></button>
         <button class="quick" onclick="switchView('tarot')"><div class="q-ic">🃏</div><b>오늘의 타로</b><span>${tarotToday ? TAROT.CARDS[tarotToday.i].name + ' 카드를 뽑았어요' : '카드 한 장으로 보는 하루'}</span></button>
         <button class="quick" onclick="switchView('compat')"><div class="q-ic">💞</div><b>궁합 보기</b><span>저장한 사람끼리 비교</span></button>
         <button class="quick" onclick="switchView('newyear')"><div class="q-ic">🎊</div><b>신년운세</b><span>${new Date().getMonth() >= 10 ? new Date().getFullYear() + 1 : new Date().getFullYear()}년 한 해 흐름</span></button>
@@ -530,7 +591,7 @@
   window.submitCompatTemp = function (e) {
     e.preventDefault();
     const hv = $('c-hour').value;
-    const p = { id: '__temp', name: $('c-name').value.trim() || '상대', gender: document.querySelector('input[name=c-gender]:checked').value, calendar: $('c-cal').value,
+    const p = { id: '__temp', name: cleanName($('c-name').value) === '이름 없음' ? '상대' : cleanName($('c-name').value), gender: document.querySelector('input[name=c-gender]:checked').value, calendar: $('c-cal').value,
       year: +$('c-year').value, month: +$('c-month').value, day: +$('c-day').value, hour: hv === '' ? null : +hv, minute: 0, city: '서울 서울', correct: true };
     try { calcProfile(p); } catch (err) { $('c-error').textContent = err.message; return; }
     compatState.temp = p; compatState.b = '__temp';
@@ -568,7 +629,8 @@
         <button class="btn block ghost" style="margin-top:8px" onclick="shareCompat()">궁합 결과 공유</button>
       </div>
       ${c.parts.map(x => `<div class="card"><h2>${x.title}</h2><p>${x.text}</p></div>`).join('')}
-      <div class="card"><h2>두 사람에게 드리는 조언</h2><p>${c.tip}</p></div>`;
+      <div class="card"><h2>두 사람에게 드리는 조언</h2><p>${c.tip}</p></div>
+      ${compareCard(pa, ra)}`;
     compatState.last = { c, pa, pb };
   }
   window.setCompat = (k, v) => {
@@ -578,81 +640,247 @@
   };
 
   // ---------- 타로 ----------
-  const tarotState = { mode: 'today', deck: null, picks: [], topic: 'all', revealed: false };
-  function loadTarotToday() { try { const v = JSON.parse(localStorage.getItem('saju_tarot_' + todayKey()) || 'null'); return v; } catch (e) { return null; } }
+  const SPREADS = {
+    three: { name: '과거·현재·미래', short: '3장', slots: ['과거', '현재', '미래'] },
+    yesno: { name: '예/아니오', short: '원카드', slots: ['답'] },
+    choice: { name: 'A·B 선택', short: '양자택일', slots: ['A를 고르면', 'B를 고르면', '조언'] },
+    love: { name: '연애 5장', short: '연애', slots: ['나의 마음', '상대의 마음', '지금 관계', '걸림돌', '조언'] },
+    celtic: { name: '켈틱 크로스', short: '10장', slots: ['현재 상황', '가로막는 것', '근본 원인', '지나간 일', '바라는 목표', '가까운 미래', '나의 태도', '주변 환경', '희망과 두려움', '최종 결과'] }
+  };
+  const SLOT_HINT = {
+    '과거': '지나온 흐름', '현재': '지금의 모습', '미래': '앞으로의 흐름', '답': '질문에 대한 답',
+    'A를 고르면': 'A를 선택했을 때', 'B를 고르면': 'B를 선택했을 때', '조언': '선택을 위한 조언',
+    '나의 마음': '내가 품은 감정', '상대의 마음': '상대가 품은 감정', '지금 관계': '두 사람 사이의 현재', '걸림돌': '관계를 막는 것',
+    '현재 상황': '지금 질문의 중심', '가로막는 것': '넘어야 할 장애', '근본 원인': '문제의 뿌리', '지나간 일': '최근 지나간 영향',
+    '바라는 목표': '의식하고 있는 목표', '가까운 미래': '곧 다가올 일', '나의 태도': '내가 대하는 방식', '주변 환경': '주변 사람과 상황',
+    '희망과 두려움': '마음속 기대와 걱정', '최종 결과': '이대로 갈 때의 결과'
+  };
+  // 정방향이어도 조심을 뜻하는 카드 (예/아니오 판단용)
+  const HARD = new Set([12, 13, 15, 16, 18, 22 + 4, 22 + 9, 14 + 22 + 4, 14 + 22 + 7, 28 + 22 + 2, 28 + 22 + 4, 28 + 22 + 7, 28 + 22 + 8, 28 + 22 + 9, 42 + 22 + 4]);
+  const TOPICS = [['all', '전체'], ['love', '연애'], ['work', '일·진로'], ['money', '재물']];
+  const JOURNAL_KEY = 'saju_tarot_journal';
+  const tarotState = { mode: 'today', spread: 'three', topic: 'all', question: '', deck: null, picks: [], stage: 'setup', open: null, dexOpen: null, quiz: null };
+  const loadJournal = () => readJSON(JOURNAL_KEY, []);
+  const saveJournal = j => writeJSON(JOURNAL_KEY, j.slice(0, 150));
+  function loadTarotToday() { try { return JSON.parse(localStorage.getItem('saju_tarot_' + todayKey()) || 'null'); } catch (e) { return null; } }
   function cardFace(card, reversed, size) {
     const c = TAROT.CARDS[card];
-    return `<div class="flip ${size || ''} open ${reversed ? 'rev' : ''}"><div class="inner"><div class="face back"></div><div class="face front"><span class="tno">${c.no}</span><span class="tsym">${c.sym}</span><span class="tname">${c.name}</span><span class="ten">${c.en}${reversed ? ' · 역방향' : ''}</span></div></div></div>`;
+    return `<div class="flip ${size || ''} open ${reversed ? 'rev' : ''} ${c.minor ? 'suit-' + c.suit : 'major'}"><div class="inner"><div class="face back"></div><div class="face front"><span class="tno">${c.no}</span><span class="tsym">${c.sym}</span><span class="tname">${c.name}</span><span class="ten">${c.en}${reversed ? ' · 역방향' : ''}</span></div></div></div>`;
+  }
+  const backCard = (k, onclick, size) => `<button class="flip ${size || ''}" aria-label="${k + 1}번째 카드" onclick="${onclick}"><div class="inner"><div class="face back"></div></div></button>`;
+  function cardReading(p, slot, topic) {
+    const c = TAROT.CARDS[p.i];
+    const topicLine = topic === 'all' ? c.advice : c[topic];
+    return `<div class="reading">
+      <div class="reading-row">${cardFace(p.i, p.reversed, 'mini')}
+        <div><h3>${slot ? `<span class="slot-tag">${slot}</span>` : ''}${c.name}${p.reversed ? ' <span class="muted small">(역방향)</span>' : ''}</h3>
+        <p class="muted small" style="margin:2px 0">${c.key}${slot && SLOT_HINT[slot] ? ` · ${SLOT_HINT[slot]}` : ''}</p></div></div>
+      ${c.img ? `<p class="card-img">🖼 ${c.img}</p>` : ''}
+      <p>${p.reversed ? c.rev : c.up}</p>
+      <p><b style="color:var(--gold2)">${TOPICS.find(t => t[0] === topic)[1] === '전체' ? '조언' : TOPICS.find(t => t[0] === topic)[1]}</b> · ${topicLine}</p>
+    </div>`;
+  }
+  const bat = w => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
+  const qi = w => `"${w}"` + (bat(w) ? '이' : '가');
+  const goodness = p => (p.reversed ? -1 : 1) * (HARD.has(p.i) ? -1 : 1) + (p.i === 19 || p.i === 17 || p.i === 21 ? 1 : 0);
+  function spreadSummary(spread, picks) {
+    const cs = picks.map(p => TAROT.CARDS[p.i]);
+    const kw = c => c.key.split(' · ')[0];
+    const revCount = picks.filter(p => p.reversed).length;
+    const majors = picks.filter(p => p.i < 22).length;
+    const extra = majors >= Math.ceil(picks.length / 2) && picks.length > 1 ? ' 메이저 카드가 많이 나와 지금은 인생의 큰 흐름이 움직이는 시기예요.' : '';
+    if (spread === 'yesno') {
+      const g = goodness(picks[0]);
+      return g > 0 ? `<b class="yes">예</b> — ${cs[0].name} 카드가 밝은 쪽을 가리켜요. 망설이지 말고 진행해도 좋아요.`
+        : g === 0 ? `<b class="maybe">조건부 예</b> — 가능은 하지만 "${cs[0].advice}"부터 챙기세요.`
+          : `<b class="no">아직은 아니에요</b> — ${cs[0].name}${picks[0].reversed ? '(역방향)' : ''} 카드는 지금 서두르지 말라고 말해요. 때를 기다리거나 방법을 바꿔 보세요.`;
+    }
+    if (spread === 'choice') {
+      const a = goodness(picks[0]), b = goodness(picks[1]);
+      const pick = a > b ? 'A' : b > a ? 'B' : '';
+      return (pick ? `카드는 <b class="yes">${pick}</b> 쪽에 더 밝은 기운을 보여요. ` : '두 선택지의 기운이 비슷해요. 결과보다 내가 더 오래 즐겁게 할 수 있는 쪽을 고르세요. ')
+        + `A는 "${kw(cs[0])}", B는 "${kw(cs[1])}"의 흐름이에요. 조언 카드 ${cs[2].name}: ${cs[2].advice}.`;
+    }
+    if (spread === 'love') {
+      const me = goodness(picks[0]), you = goodness(picks[1]);
+      const mood = me > 0 && you > 0 ? '두 사람 모두 마음이 열려 있어요.' : me > 0 ? '내 마음은 열려 있지만 상대는 아직 조심스러워요.' : you > 0 ? '상대의 마음이 생각보다 가까이 와 있어요. 내 쪽의 망설임을 돌아보세요.' : '지금은 둘 다 마음의 여유가 부족해요. 서두르지 말고 천천히 다가가세요.';
+      return `${mood} 관계의 현재는 "${kw(cs[2])}", 걸림돌은 "${kw(cs[3])}"이에요. 조언: ${cs[4].advice}.${extra}`;
+    }
+    if (spread === 'celtic') {
+      const fin = goodness(picks[9]);
+      return `중심 문제는 "${kw(cs[0])}", ${qi(kw(cs[1]))} 가로막고 있어요. 뿌리에는 ${qi(kw(cs[2]))} 있고, 곧 "${kw(cs[5])}"의 흐름이 다가와요. 최종 결과 ${cs[9].name} 카드는 ${fin > 0 ? '지금 방향을 지키면 좋은 결말을 맞는다' : '방식을 바꾸면 결과도 달라진다'}고 말해요. ${revCount >= 5 ? '역방향이 많아 지금은 점검과 정리가 먼저예요.' : ''}${extra}`;
+    }
+    const tone = revCount === 0 ? '세 장 모두 정방향이라 흐름이 순조로워요.' : revCount === 3 ? '세 장 모두 역방향이라 지금은 멈춰서 점검할 때예요. 서두르지 않으면 흐름은 다시 돌아와요.' : '정방향과 역방향이 섞여 있어 좋은 흐름 속에 조심할 부분이 함께 있어요.';
+    return `${cs[0].name} 카드가 보여 주는 지난 시간을 지나, 지금은 "${kw(cs[1])}"의 시기예요. 앞으로는 ${cs[2].name} 카드가 말하는 "${kw(cs[2])}"의 흐름이 기다려요. ${tone}${extra} 오늘의 실천: ${cs[2].advice}.`;
+  }
+  function seenCards() {
+    const s = new Set(); loadJournal().forEach(e => e.picks.forEach(p => s.add(p.i)));
+    const t = loadTarotToday(); if (t) s.add(t.i); return s;
   }
   function renderTarot() {
     const el = $('view-tarot');
+    const modes = [['today', '오늘의 카드'], ['spread', '질문하고 뽑기'], ['journal', '기록'], ['dex', '도감·퀴즈']];
     const head = `<h2 class="page-title">타로<small>마음을 가라앉히고 끌리는 카드를 골라 보세요.</small></h2>
-      <div class="tabs"><button class="tab ${tarotState.mode === 'today' ? 'active' : ''}" onclick="setTarotMode('today')">오늘의 카드</button><button class="tab ${tarotState.mode === 'spread' ? 'active' : ''}" onclick="setTarotMode('spread')">과거·현재·미래 3장</button></div>`;
-    if (tarotState.mode === 'today') {
-      const saved = loadTarotToday();
-      if (saved) {
-        const c = TAROT.CARDS[saved.i];
-        el.innerHTML = head + `<div class="card" style="text-align:center">
-            <p class="muted small" style="margin-top:0">${new Date().getMonth() + 1}월 ${new Date().getDate()}일, 오늘의 카드</p>
-            <div style="display:flex;justify-content:center;margin:8px 0 14px">${cardFace(saved.i, saved.reversed, 'big')}</div>
-            <h2 style="justify-content:center;margin-bottom:4px">${c.name}${saved.reversed ? ' (역방향)' : ''}</h2>
-            <p class="muted">${c.key}</p>
+      <div class="tabs">${modes.map(([k, t]) => `<button class="tab ${tarotState.mode === k ? 'active' : ''}" onclick="setTarotMode('${k}')">${t}</button>`).join('')}</div>`;
+    if (tarotState.mode === 'today') el.innerHTML = head + tarotToday();
+    else if (tarotState.mode === 'spread') el.innerHTML = head + tarotSpread();
+    else if (tarotState.mode === 'journal') el.innerHTML = head + tarotJournal();
+    else el.innerHTML = head + tarotDex();
+    const fan = el.querySelector('.fan'); if (fan) fan.scrollLeft = (fan.scrollWidth - fan.clientWidth) / 2;
+  }
+  function tarotToday() {
+    const saved = loadTarotToday();
+    if (saved) {
+      const c = TAROT.CARDS[saved.i];
+      return `<div class="card" style="text-align:center">
+          <p class="muted small" style="margin-top:0">${new Date().getMonth() + 1}월 ${new Date().getDate()}일, 오늘의 카드</p>
+          <div style="display:flex;justify-content:center;margin:8px 0 14px">${cardFace(saved.i, saved.reversed, 'big')}</div>
+          <h2 style="justify-content:center;margin-bottom:4px">${c.name}${saved.reversed ? ' (역방향)' : ''}</h2>
+          <p class="muted">${c.key}</p>${c.img ? `<p class="card-img">🖼 ${c.img}</p>` : ''}
+        </div>
+        <div class="card">
+          <h2>오늘의 메시지</h2><p>${saved.reversed ? c.rev : c.up}</p>
+          <div class="area-lines" style="margin-top:10px">
+            <div class="area-line"><b>사랑</b><span>${c.love}</span></div><div class="area-line"><b>일</b><span>${c.work}</span></div>
+            <div class="area-line"><b>돈</b><span>${c.money}</span></div><div class="area-line"><b>조언</b><span>${c.advice}</span></div>
           </div>
-          <div class="card">
-            <h2>오늘의 메시지</h2><p>${saved.reversed ? c.rev : c.up}</p>
-            <div class="area-lines" style="margin-top:10px">
-              <div class="area-line"><b>사랑</b><span>${c.love}</span></div><div class="area-line"><b>일</b><span>${c.work}</span></div>
-              <div class="area-line"><b>돈</b><span>${c.money}</span></div><div class="area-line"><b>조언</b><span>${c.advice}</span></div>
-            </div>
-            <div class="row" style="margin-top:14px"><button class="btn ghost" onclick="shareTarot()">카드 공유</button><button class="btn line" onclick="setTarotMode('spread')">3장 더 뽑기</button></div>
-            <p class="muted small" style="margin-bottom:0">오늘의 카드는 하루에 한 번만 뽑을 수 있어요. 내일 다시 만나요.</p>
-          </div>`;
-        return;
-      }
-      if (!tarotState.deck) tarotState.deck = TAROT.shuffle().slice(0, 7);
-      el.innerHTML = head + `<div class="card" style="text-align:center"><p>오늘 하루를 떠올리며<br>마음이 가는 카드 한 장을 눌러 주세요.</p>
-        <div class="tarot-table">${tarotState.deck.map((c, k) => `<button class="flip" aria-label="${k + 1}번째 카드" onclick="pickToday(${k}, this)"><div class="inner"><div class="face back"></div><div class="face front"><span class="tno">${TAROT.CARDS[c.i].no}</span><span class="tsym">${TAROT.CARDS[c.i].sym}</span><span class="tname">${TAROT.CARDS[c.i].name}</span><span class="ten">${TAROT.CARDS[c.i].en}</span></div></div></button>`).join('')}</div></div>`;
-      return;
+          <div class="row" style="margin-top:14px"><button class="btn ghost" onclick="shareTarot()">카드 공유</button><button class="btn line" onclick="setTarotMode('spread')">질문하고 뽑기</button></div>
+          <p class="muted small" style="margin-bottom:0">오늘의 카드는 하루에 한 번만 뽑을 수 있어요. 내일 다시 만나요.</p>
+        </div>`;
     }
-    // 3장 스프레드
-    const topics = [['all', '전체 흐름'], ['love', '연애'], ['work', '일·진로'], ['money', '재물']];
-    const slots = ['과거', '현재', '미래'];
-    if (!tarotState.deck || tarotState.deck.length < 9) { tarotState.deck = TAROT.shuffle().slice(0, 9); tarotState.picks = []; }
-    const picks = tarotState.picks;
-    const done = picks.length === 3;
-    el.innerHTML = head + `<div class="card">
-        <div class="tabs">${topics.map(([k, t]) => `<button class="tab ${tarotState.topic === k ? 'active' : ''}" onclick="setTarotTopic('${k}')">${t}</button>`).join('')}</div>
-        <div class="spread">${slots.map((s, k) => `<div><div class="slot-lbl">${s}</div>${picks[k] ? cardFace(picks[k].i, picks[k].reversed, 'mid') : `<div class="flip mid"><div class="inner"><div class="face back" style="opacity:.35"></div></div></div>`}</div>`).join('')}</div>
-        ${done ? '' : `<p style="text-align:center;margin-top:14px">${['과거', '현재', '미래'][picks.length]}를 나타낼 카드를 골라 주세요 (${picks.length}/3)</p>
-        <div class="tarot-table">${tarotState.deck.map((c, k) => picks.some(p => p.k === k) ? '' : `<button class="flip" aria-label="${k + 1}번째 카드" onclick="pickSpread(${k})"><div class="inner"><div class="face back"></div></div></button>`).join('')}</div>`}
+    if (!tarotState.deck) tarotState.deck = TAROT.shuffle().slice(0, 21);
+    return `<div class="card" style="text-align:center"><p>오늘 하루를 떠올리며<br>펼쳐진 카드 중 마음이 가는 한 장을 눌러 주세요.</p>
+      <div class="fan">${tarotState.deck.map((c, k) => backCard(k, `pickToday(${k}, this)`, 'fan-card')).join('')}</div>
+      <p class="muted small">← 옆으로 밀어서 더 볼 수 있어요 →</p></div>`;
+  }
+  function tarotSpread() {
+    const sp = SPREADS[tarotState.spread];
+    if (tarotState.stage === 'setup') {
+      return `<div class="card">
+          <h2>어떤 방식으로 볼까요?</h2>
+          <div class="spread-pick">${Object.entries(SPREADS).map(([k, s]) => `<button class="sp ${k === tarotState.spread ? 'on' : ''}" onclick="setSpread('${k}')"><b>${s.name}</b><span>${s.slots.length}장</span></button>`).join('')}</div>
+          ${tarotState.spread !== 'love' && tarotState.spread !== 'yesno' ? `<h3 style="margin-top:14px">주제</h3><div class="tabs">${TOPICS.map(([k, t]) => `<button class="tab ${tarotState.topic === k ? 'active' : ''}" onclick="setTarotTopic('${k}')">${t}</button>`).join('')}</div>` : ''}
+          <h3 style="margin-top:12px">질문 (선택)</h3>
+          <input class="search" id="t-question" maxlength="60" placeholder="${tarotState.spread === 'yesno' ? '예: 이번 주에 연락해도 될까?' : tarotState.spread === 'choice' ? '예: A회사와 B회사 중 어디로 갈까?' : '예: 요즘 일이 잘 풀릴까?'}" value="${esc(tarotState.question)}" />
+          <p class="muted small">${tarotState.spread === 'yesno' ? '예·아니오로 답할 수 있게 질문해 주세요.' : tarotState.spread === 'choice' ? '두 선택지를 마음속에 정해 두고 뽑아 주세요.' : '질문을 구체적으로 떠올릴수록 풀이가 와닿아요.'}</p>
+          <button class="btn block" style="margin-top:8px" onclick="startSpread()">카드 섞기</button>
+        </div>`;
+    }
+    const picks = tarotState.picks, need = sp.slots.length, done = picks.length >= need;
+    const q = tarotState.question ? `<p class="q-line">“${esc(tarotState.question)}”</p>` : '';
+    if (!done) {
+      return `<div class="card" style="text-align:center">${q}
+          <p><b style="color:var(--gold2)">${sp.slots[picks.length]}</b> 카드를 골라 주세요 <span class="muted">(${picks.length}/${need})</span></p>
+          <div class="picked-row">${sp.slots.map((s, k) => picks[k] ? cardFace(picks[k].i, picks[k].reversed, 'tiny') : `<div class="slot-empty ${k === picks.length ? 'next' : ''}">${k + 1}</div>`).join('')}</div>
+          <div class="fan">${tarotState.deck.map((c, k) => picks.some(p => p.k === k) ? '' : backCard(k, `pickSpread(${k})`, 'fan-card')).join('')}</div>
+          <p class="muted small">← 옆으로 밀어서 더 볼 수 있어요 →</p>
+          <button class="btn sm ghost" onclick="resetSpread()">처음으로</button>
+        </div>`;
+    }
+    const topic = tarotState.spread === 'love' ? 'love' : tarotState.spread === 'yesno' ? 'all' : tarotState.topic;
+    const layout = tarotState.spread === 'celtic' ? 'celtic' : '';
+    return `<div class="card">${q}
+        <div class="spread ${layout}">${picks.map((p, k) => `<div><div class="slot-lbl">${sp.slots[k]}</div>${cardFace(p.i, p.reversed, need > 5 ? 'tiny' : need > 3 ? 'small' : 'mid')}</div>`).join('')}</div>
+        <div class="reading summary"><h3>종합</h3><p>${spreadSummary(tarotState.spread, picks)}</p></div>
       </div>
-      ${done ? `<div class="card">${picks.map((p, k) => { const c = TAROT.CARDS[p.i]; const topicLine = tarotState.topic === 'all' ? c.advice : c[tarotState.topic]; return `<div class="reading" style="${k === 0 ? 'border:none;margin-top:0;padding-top:0' : ''}"><h3>${slots[k]} · ${c.name}${p.reversed ? ' (역방향)' : ''}</h3><p class="muted small" style="margin:0">${c.key}</p><p>${p.reversed ? c.rev : c.up}</p><p><b style="color:var(--gold2)">${topics.find(t => t[0] === tarotState.topic)[1]}</b> · ${topicLine}</p></div>`; }).join('')}
-        <div class="reading"><h3>종합</h3><p>${spreadSummary(picks)}</p></div>
-        <button class="btn block ghost" style="margin-top:10px" onclick="resetSpread()">다시 섞어서 뽑기</button></div>` : ''}`;
+      <div class="card">${picks.map((p, k) => cardReading(p, sp.slots[k], topic)).join('')}</div>
+      <div class="card"><p class="muted small" style="margin-top:0">이 리딩은 기록 탭에 자동으로 저장됐어요. 메모를 남겨 두면 나중에 맞았는지 돌아볼 수 있어요.</p>
+        <div class="row"><button class="btn ghost" onclick="setTarotMode('journal')">기록 보기</button><button class="btn line" onclick="resetSpread()">새로 뽑기</button></div></div>`;
   }
-  function spreadSummary(picks) {
-    const c = picks.map(p => TAROT.CARDS[p.i]);
-    const revCount = picks.filter(p => p.reversed).length;
-    const tone = revCount === 0 ? '세 장 모두 정방향이라 흐름이 순조로워요.' : revCount === 3 ? '세 장 모두 역방향이라 지금은 멈춰서 점검할 때예요. 서두르지 않으면 흐름은 다시 돌아와요.' : '정방향과 역방향이 섞여 있어 좋은 흐름 속에 조심할 부분이 함께 있어요.';
-    return `${c[0].name} 카드가 보여 주는 지난 시간을 지나, 지금은 ${c[1].name} 카드처럼 "${c[1].key.split(' · ')[0]}"의 시기를 지나고 있어요. 앞으로는 ${c[2].name} 카드가 말하는 "${c[2].key.split(' · ')[0]}"의 흐름이 기다려요. ${tone} 오늘의 실천: ${c[2].advice}.`;
+  function tarotJournal() {
+    const j = loadJournal();
+    if (!j.length) return `<div class="card empty-state"><h2 style="justify-content:center">아직 기록이 없어요</h2><p class="muted">오늘의 카드나 질문 타로를 보면 여기에 자동으로 쌓여요.</p><button class="btn" onclick="setTarotMode('spread')">질문하고 뽑기</button></div>`;
+    const freq = {}; j.forEach(e => e.picks.forEach(p => freq[p.i] = (freq[p.i] || 0) + 1));
+    const top = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    return `<div class="card"><h2>자주 나온 카드</h2><div class="picked-row" style="justify-content:flex-start">${top.map(([i, n]) => `<div style="text-align:center">${cardFace(+i, false, 'tiny')}<div class="muted small">${n}번</div></div>`).join('')}</div>
+        <p class="muted small" style="margin-bottom:0">지금까지 ${j.length}번의 리딩을 기록했어요. ${top[0] ? `가장 많이 만난 카드는 ${TAROT.CARDS[top[0][0]].name}, 키워드는 "${TAROT.CARDS[top[0][0]].key}"예요.` : ''}</p></div>
+      <div class="card">${j.map((e, n) => {
+        const sp = e.spread === 'today' ? { name: '오늘의 카드', slots: ['오늘'] } : SPREADS[e.spread];
+        const open = tarotState.open === e.id;
+        return `<div class="journal ${open ? 'open' : ''}">
+          <button class="j-head" onclick="toggleJournal('${e.id}')"><span class="j-date">${e.date}</span><b>${sp.name}</b><span class="j-cards">${e.picks.map(p => TAROT.CARDS[p.i].name + (p.reversed ? '↓' : '')).join(' · ')}</span>${e.q ? `<span class="j-q">“${esc(e.q)}”</span>` : ''}</button>
+          ${open ? `<div class="j-body">${e.picks.map((p, k) => cardReading(p, sp.slots[k], e.topic || 'all')).join('')}
+            ${e.spread !== 'today' ? `<div class="reading summary"><h3>종합</h3><p>${spreadSummary(e.spread, e.picks)}</p></div>` : ''}
+            <label class="lbl" for="memo-${e.id}" style="margin-top:10px">메모</label>
+            <textarea class="search memo" id="memo-${e.id}" rows="3" maxlength="300" placeholder="실제로 어땠는지 적어 두세요" oninput="saveMemo('${e.id}', this.value)">${esc(e.memo || '')}</textarea>
+            <button class="btn sm line" style="margin-top:8px" onclick="deleteJournal('${e.id}')">이 기록 삭제</button></div>` : ''}
+        </div>`;
+      }).join('')}</div>`;
   }
-  window.setTarotMode = m => { tarotState.mode = m; tarotState.deck = null; tarotState.picks = []; renderTarot(); window.scrollTo(0, 0); };
-  window.setTarotTopic = k => { tarotState.topic = k; renderTarot(); };
-  window.resetSpread = () => { tarotState.deck = null; tarotState.picks = []; renderTarot(); };
+  const DEX_GROUPS = [['메이저 아르카나', 0, 22], ['완드 · 열정', 22, 36], ['컵 · 감정', 36, 50], ['소드 · 생각', 50, 64], ['펜타클 · 현실', 64, 78]];
+  function tarotDex() {
+    const seen = seenCards();
+    const qz = tarotState.quiz;
+    const quiz = qz ? `<div class="card quiz"><h2>카드 퀴즈<span class="hz">${qz.score}/${qz.total}</span></h2>
+        <p>이 키워드에 맞는 카드는 무엇일까요?</p><p class="q-line">“${TAROT.CARDS[qz.answer].key}”</p>
+        <div class="quiz-opts">${qz.options.map(i => `<button class="btn line ${qz.picked !== null ? (i === qz.answer ? 'right' : i === qz.picked ? 'wrong' : '') : ''}" onclick="answerQuiz(${i})" ${qz.picked !== null ? 'disabled' : ''}>${TAROT.CARDS[i].name}</button>`).join('')}</div>
+        ${qz.picked !== null ? `<p class="small">${qz.picked === qz.answer ? '정답이에요! 🎉' : `아쉬워요. 정답은 ${TAROT.CARDS[qz.answer].name}이에요.`} ${TAROT.CARDS[qz.answer].up}</p><button class="btn block" onclick="nextQuiz()">다음 문제</button>` : ''}
+      </div>` : `<div class="card"><h2>카드 퀴즈</h2><p class="muted">키워드를 보고 카드를 맞혀 보세요. 카드 의미를 자연스럽게 외울 수 있어요.</p><button class="btn block" onclick="nextQuiz()">퀴즈 시작</button></div>`;
+    const d = tarotState.dexOpen;
+    const detail = d !== null ? (() => { const c = TAROT.CARDS[d]; return `<div class="card" id="dex-detail"><div class="reading-row">${cardFace(d, false, 'small')}<div><h2 style="margin:0">${c.name}</h2><p class="muted small" style="margin:2px 0">${c.en}</p><p class="small" style="margin:4px 0">${c.key}</p></div></div>
+        ${c.img ? `<p class="card-img">🖼 ${c.img}</p>` : ''}
+        <p><b style="color:var(--gold2)">정방향</b> · ${c.up}</p><p><b style="color:var(--gold2)">역방향</b> · ${c.rev}</p>
+        <div class="area-lines"><div class="area-line"><b>사랑</b><span>${c.love}</span></div><div class="area-line"><b>일</b><span>${c.work}</span></div><div class="area-line"><b>돈</b><span>${c.money}</span></div><div class="area-line"><b>조언</b><span>${c.advice}</span></div></div></div>`; })() : '';
+    return quiz + detail + `<div class="card"><h2>카드 도감<span class="hz">만난 카드 ${seen.size}/78</span></h2>
+        <p class="muted small" style="margin-top:0">리딩에서 만난 카드는 금색으로 표시돼요. 카드를 누르면 뜻을 볼 수 있어요.</p>
+        ${DEX_GROUPS.map(([t, a, b]) => `<h3>${t}</h3><div class="dex">${TAROT.CARDS.slice(a, b).map((c, k) => `<button class="dex-item ${seen.has(a + k) ? 'seen' : ''} ${d === a + k ? 'on' : ''}" onclick="openDex(${a + k})"><span>${c.sym}</span>${c.name.replace(/^(완드|컵|소드|펜타클) /, '')}</button>`).join('')}</div>`).join('')}
+      </div>`;
+  }
+  function addJournal(entry) {
+    const j = loadJournal();
+    j.unshift({ id: 'j' + Date.now().toString(36), date: `${new Date().getFullYear()}.${pad(new Date().getMonth() + 1)}.${pad(new Date().getDate())}`, memo: '', ...entry });
+    saveJournal(j);
+  }
+  window.setTarotMode = m => { tarotState.mode = m; tarotState.deck = null; tarotState.picks = []; tarotState.stage = 'setup'; renderTarot(); window.scrollTo(0, 0); };
+  window.setTarotTopic = k => { const q = $('t-question'); if (q) tarotState.question = q.value; tarotState.topic = k; renderTarot(); };
+  window.setSpread = k => { const q = $('t-question'); if (q) tarotState.question = q.value; tarotState.spread = k; renderTarot(); };
+  window.startSpread = () => {
+    tarotState.question = ($('t-question') || {}).value || '';
+    tarotState.deck = TAROT.shuffle().slice(0, SPREADS[tarotState.spread].slots.length > 5 ? 30 : 22);
+    tarotState.picks = []; tarotState.stage = 'pick'; renderTarot();
+  };
+  window.resetSpread = () => { tarotState.deck = null; tarotState.picks = []; tarotState.stage = 'setup'; renderTarot(); window.scrollTo(0, 0); };
   window.pickToday = function (k, btn) {
     const c = tarotState.deck[k];
-    try { localStorage.setItem('saju_tarot_' + todayKey(), JSON.stringify({ i: c.i, reversed: c.reversed })); } catch (e) {}
+    try {
+      Object.keys(localStorage).filter(x => x.startsWith('saju_tarot_2') && x !== 'saju_tarot_' + todayKey()).forEach(x => localStorage.removeItem(x));
+      localStorage.setItem('saju_tarot_' + todayKey(), JSON.stringify({ i: c.i, reversed: c.reversed }));
+    } catch (e) {}
+    addJournal({ spread: 'today', topic: 'all', q: '', picks: [{ i: c.i, reversed: c.reversed }] });
+    const card = TAROT.CARDS[c.i];
+    btn.querySelector('.inner').insertAdjacentHTML('beforeend', `<div class="face front"><span class="tno">${card.no}</span><span class="tsym">${card.sym}</span><span class="tname">${card.name}</span></div>`);
     if (c.reversed) btn.classList.add('rev');
-    btn.classList.add('open');
-    document.querySelectorAll('#view-tarot .tarot-table .flip').forEach(b => { if (b !== btn) b.style.opacity = '.25'; b.disabled = true; });
-    setTimeout(() => { tarotState.deck = null; renderTarot(); }, 1300);
+    btn.classList.add('open', 'chosen');
+    document.querySelectorAll('#view-tarot .fan .flip').forEach(b => { if (b !== btn) b.style.opacity = '.2'; b.disabled = true; });
+    setTimeout(() => { tarotState.deck = null; renderTarot(); }, 1400);
   };
   window.pickSpread = function (k) {
-    if (tarotState.picks.length >= 3) return;
+    const sp = SPREADS[tarotState.spread];
+    if (tarotState.picks.length >= sp.slots.length) return;
     const c = tarotState.deck[k];
     tarotState.picks.push({ k, i: c.i, reversed: c.reversed });
+    if (tarotState.picks.length === sp.slots.length) {
+      tarotState.stage = 'done';
+      addJournal({ spread: tarotState.spread, topic: tarotState.spread === 'love' ? 'love' : tarotState.topic, q: tarotState.question, picks: tarotState.picks.map(p => ({ i: p.i, reversed: p.reversed })) });
+      renderTarot(); window.scrollTo(0, 0); return;
+    }
+    const fan = $('view-tarot').querySelector('.fan'), x = fan ? fan.scrollLeft : 0;
+    renderTarot();
+    const f2 = $('view-tarot').querySelector('.fan'); if (f2) f2.scrollLeft = x;
+  };
+  window.toggleJournal = id => { tarotState.open = tarotState.open === id ? null : id; renderTarot(); };
+  let memoTimer;
+  window.saveMemo = (id, v) => { clearTimeout(memoTimer); memoTimer = setTimeout(() => { const j = loadJournal(); const e = j.find(x => x.id === id); if (e) { e.memo = v; saveJournal(j); } }, 400); };
+  window.deleteJournal = id => { if (!confirm('이 기록을 삭제할까요?')) return; saveJournal(loadJournal().filter(e => e.id !== id)); tarotState.open = null; renderTarot(); };
+  window.openDex = i => { tarotState.dexOpen = tarotState.dexOpen === i ? null : i; renderTarot(); const d = $('dex-detail'); if (d) d.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  window.nextQuiz = () => {
+    const prev = tarotState.quiz || { score: 0, total: 0 };
+    const answer = Math.floor(Math.random() * 78);
+    const opts = new Set([answer]); while (opts.size < 4) opts.add(Math.floor(Math.random() * 78));
+    tarotState.quiz = { answer, options: [...opts].sort(() => Math.random() - .5), picked: null, score: prev.score, total: prev.total };
     renderTarot();
   };
+  window.answerQuiz = i => { const q = tarotState.quiz; q.picked = i; q.total++; if (i === q.answer) q.score++; renderTarot(); };
 
   // ---------- 공유 이미지 ----------
   let shareBlob = null;
@@ -685,6 +913,7 @@
   async function openShare(draw, title) {
     shareBlob = await makeCard(draw);
     shareBlob.title = title;
+    if ($('share-img').src.startsWith('blob:')) URL.revokeObjectURL($('share-img').src);
     $('share-img').src = URL.createObjectURL(shareBlob);
     $('share-modal').classList.add('show');
   }
@@ -860,8 +1089,13 @@
   window.setDreamCat = c => { dreamState.cat = c; renderDream(); };
 
   // ---------- 매일 아침 운세 알림 ----------
+  function clearSWData() {
+    try { localStorage.setItem('saju_notify', '0'); } catch (e) {}
+    if ('caches' in window) caches.delete('saju-data').catch(() => {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(r => r.periodicSync && r.periodicSync.unregister('daily-fortune')).catch(() => {});
+  }
   function syncMainToSW(main) {
-    if (!('caches' in window) || !main) return;
+    if (!('caches' in window) || !main || !notifyOn()) return;
     return caches.open('saju-data').then(c => c.put('./__main.json', new Response(JSON.stringify(main), { headers: { 'Content-Type': 'application/json' } }))).catch(() => {});
   }
   const notifyOn = () => { try { return localStorage.getItem('saju_notify') === '1'; } catch (e) { return false; } };
@@ -913,6 +1147,105 @@
     }
   };
 
+  // ---------- 전문가 보기 ----------
+  function expertHtml(r) {
+    const rel = X3.relations(r), gm = X3.gongmang(r), np = X3.napeum(r), more = X3.moreSinsal(r);
+    const kinds = [...new Set(rel.map(x => x.kind))];
+    return `<h3>합 · 충 · 형 · 파 · 해</h3>
+      ${rel.length ? `<div class="chip-row">${rel.map(x => `<span class="chip ${x.good ? 'gold' : ''}">${x.where} ${x.text}</span>`).join('')}</div>
+        ${kinds.map(k => `<p class="small"><b style="color:var(--gold2)">${k}</b> · ${X3.REL_TEXT[k]}</p>`).join('')}` : '<p class="small">원국 안에 뚜렷한 합·충·형·파·해가 없어 기운의 흐름이 비교적 잔잔해요.</p>'}
+      <h3>공망</h3>
+      <p class="small">일주 기준 공망은 <b>${gm.branches.map(b => S.BRANCHES[b] + '(' + S.BRANCHES_KO[b] + ')').join(' · ')}</b>이에요. ${gm.hit.length ? `${gm.hit.join('·')}에 공망이 들어 있어 그 자리의 인연(${gm.hit.map(h => ({ '년지': '조상·어린 시절', '월지': '부모·형제·사회', '시지': '자녀·노년' })[h]).join(', ')})이 마음만큼 채워지지 않는 느낌을 받기 쉬워요. 대신 정신적인 분야에서는 오히려 힘이 돼요.` : '원국의 다른 자리에는 공망이 없어요.'}</p>
+      <h3>납음오행</h3>
+      <div class="kv">${np.map(n => `<b>${n.pos}</b><span>${n.name}</span>`).join('')}</div>
+      <h3>추가 신살</h3>
+      ${more.length ? more.map(s => `<p class="small"><b style="color:var(--gold2)">${s.name}</b> <span class="muted">${s.where}</span><br>${s.text}</p>`).join('') : '<p class="small">홍염·학당·금여·귀문관 신살은 없어요.</p>'}`;
+  }
+  window.toggleExpert = btn => {
+    const box = btn.nextElementSibling, open = box.hidden;
+    box.hidden = !open; btn.textContent = open ? '접기' : '펼쳐 보기'; btn.setAttribute('aria-expanded', String(open));
+  };
+  window.copyAiPrompt = async id => {
+    const p = Store.get(id) || draftProfile; if (!p) return;
+    const text = X3.aiPrompt(p, calc(p));
+    try { await navigator.clipboard.writeText(text); toast('복사했어요. AI 채팅창에 붙여 넣어 보세요.'); }
+    catch (e) {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('복사했어요. AI 채팅창에 붙여 넣어 보세요.'); } catch (e2) { toast('복사하지 못했어요.'); }
+      ta.remove();
+    }
+  };
+
+  // ---------- 운세 달력 · 길일 ----------
+  const calState = { y: null, m: null, purpose: '', sel: null };
+  function renderCalendar() {
+    const el = $('view-calendar'), main = Store.main();
+    const back = `<button class="back-link" onclick="switchView('home')">‹ 오늘로 돌아가기</button>`;
+    if (!main) { el.innerHTML = back + needProfile('운세 달력을 보려면 사주가 필요해요'); return; }
+    const now = new Date();
+    if (!calState.y) { calState.y = now.getFullYear(); calState.m = now.getMonth() + 1; }
+    const { y, m } = calState, r = calc(main);
+    const list = X3.month(r, y, m, calState.purpose);
+    const first = new Date(y, m - 1, 1).getDay();
+    const isToday = d => y === now.getFullYear() && m === now.getMonth() + 1 && d === now.getDate();
+    const lv = s => s >= 85 ? 4 : s >= 76 ? 3 : s >= 66 ? 2 : s >= 58 ? 1 : 0;
+    const sel = calState.sel && list[calState.sel - 1];
+    const best = list.filter(x => x.best);
+    el.innerHTML = back + `<h2 class="page-title">운세 달력<small>${esc(main.name)}님의 날마다 운세 점수</small></h2>
+      <div class="card">
+        <div class="cal-nav"><button class="btn sm line" onclick="shiftCal(-1)" aria-label="이전 달">‹</button><b>${y}년 ${m}월</b><button class="btn sm line" onclick="shiftCal(1)" aria-label="다음 달">›</button></div>
+        <div class="tabs" style="margin-top:10px"><button class="tab ${!calState.purpose ? 'active' : ''}" onclick="setPurpose('')">점수만</button>${Object.entries(X3.PURPOSE).map(([k, p]) => `<button class="tab ${calState.purpose === k ? 'active' : ''}" onclick="setPurpose('${k}')">${p.name}</button>`).join('')}</div>
+        <div class="cal">${['일', '월', '화', '수', '목', '금', '토'].map(w => `<div class="cal-w">${w}</div>`).join('')}${'<div></div>'.repeat(first)}${list.map(x => `<button class="cal-d lv${lv(x.score)} ${isToday(x.d) ? 'today' : ''} ${x.best ? 'best' : ''} ${calState.sel === x.d ? 'sel' : ''}" onclick="selCal(${x.d})"><span>${x.d}</span><small>${x.score}</small>${x.best ? '<i>★</i>' : ''}</button>`).join('')}</div>
+        <div class="cal-legend"><span class="lv0"></span>조심 <span class="lv2"></span>보통 <span class="lv4"></span>좋음 ${calState.purpose ? '<b style="color:var(--gold2)">★</b> 길일' : ''}</div>
+      </div>
+      ${calState.purpose ? `<div class="card"><h2>${X3.PURPOSE[calState.purpose].name} 길일</h2>
+        ${best.length ? `<p>${m}월에는 <b style="color:var(--gold2)">${best.map(x => x.d + '일').join(', ')}</b>이 좋아요. ${X3.PURPOSE[calState.purpose].text}이에요.</p>` : '<p>이달에는 특별히 좋은 날이 적어요. 다음 달도 살펴보세요.</p>'}
+        <p class="muted small" style="margin-bottom:0">내 일간과 그날 일진의 관계, 일지와의 충·합으로 고른 날이에요. 일지와 충인 날은 제외했어요.</p></div>` : ''}
+      ${sel ? `<div class="card"><h2>${m}월 ${sel.d}일 · ${S.pillarName(sel.dp)}일<span class="hz">${sel.score}점</span></h2>
+        <p><b style="color:var(--gold2)">${sel.title}</b> · ${T.daily[sel.god].body}</p>
+        ${sel.rel === '충' ? '<p class="small" style="color:#fdba74">일지와 충이 드는 날이라 이동·계약은 신중하게.</p>' : sel.rel === '합' ? '<p class="small" style="color:#86efac">일지와 합이 드는 날이라 사람 운이 좋아요.</p>' : ''}
+        <button class="btn block ghost" onclick="openDay(${sel.d})">이날 운세 자세히 보기</button></div>` : '<p class="muted small" style="text-align:center">날짜를 누르면 그날 운세를 볼 수 있어요.</p>'}`;
+  }
+  window.shiftCal = n => { calState.m += n; if (calState.m < 1) { calState.m = 12; calState.y--; } if (calState.m > 12) { calState.m = 1; calState.y++; } calState.y = Math.max(1901, Math.min(2049, calState.y)); calState.sel = null; renderCalendar(); };
+  window.setPurpose = k => { calState.purpose = k; renderCalendar(); };
+  window.selCal = d => { calState.sel = calState.sel === d ? null : d; renderCalendar(); };
+  window.openDay = d => {
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    const target = new Date(calState.y, calState.m - 1, d);
+    dayOffset = Math.round((target - t) / 86400000); homePick = null;
+    switchView('home');
+  };
+
+  // ---------- 여러 사람과 궁합 비교 ----------
+  function compareCard(pa, ra) {
+    const others = Store.list().filter(p => p.id !== pa.id);
+    if (others.length < 2) return '';
+    const rows = others.map(p => { try { return { p, c: X.compat(ra, pa, calc(p), p) }; } catch (e) { return null; } }).filter(Boolean).sort((a, b) => b.c.score - a.c.score);
+    return `<div class="card"><h2>${esc(pa.name)}님과 모두의 궁합<span class="hz">높은 순</span></h2>
+      ${rows.map((x, k) => `<button class="cmp-row" onclick="setCompat('b','${x.p.id}');window.scrollTo(0,0)"><span class="cmp-rank">${k + 1}</span><b>${esc(x.p.name)}</b><span class="cmp-bar"><i style="width:${x.c.score}%"></i></span><span class="cmp-score">${x.c.score}</span></button>`).join('')}</div>`;
+  }
+
+  // ---------- 출석 도장 ----------
+  const ATTEND_KEY = 'saju_attend';
+  function attend() {
+    const days = readJSON(ATTEND_KEY, []), k = todayKey();
+    if (!days.includes(k)) { days.push(k); writeJSON(ATTEND_KEY, days.slice(-400)); }
+    const set = new Set(days);
+    let streak = 0; const d = new Date();
+    while (set.has(todayKey(d))) { streak++; d.setDate(d.getDate() - 1); }
+    return { streak, total: set.size, set };
+  }
+  const BADGES = [[3, '🌱', '새싹'], [7, '🌙', '초승달'], [30, '🌕', '보름달'], [100, '⭐', '별자리']];
+  function attendCard() {
+    const a = attend(), week = [];
+    const d = new Date(); d.setDate(d.getDate() - 6);
+    for (let i = 0; i < 7; i++) { week.push({ k: todayKey(d), w: '일월화수목금토'[d.getDay()], today: i === 6 }); d.setDate(d.getDate() + 1); }
+    const got = BADGES.filter(b => a.total >= b[0]), next = BADGES.find(b => a.total < b[0]);
+    return `<div class="card attend"><h2>출석 도장<span class="hz">${a.streak >= 2 ? `🔥 ${a.streak}일 연속` : `총 ${a.total}일`}</span></h2>
+      <div class="stamps">${week.map(x => `<div class="stamp ${a.set.has(x.k) ? 'on' : ''} ${x.today ? 'today' : ''}"><i>${a.set.has(x.k) ? '☾' : ''}</i><small>${x.w}</small></div>`).join('')}</div>
+      <p class="small muted" style="margin:8px 0 0">${got.length ? `배지 ${got.map(b => b[1] + b[2]).join(' ')}` : '매일 들러서 운세를 확인하면 배지를 모을 수 있어요.'}${next ? ` · ${next[1]} ${next[2]} 배지까지 ${next[0] - a.total}일` : ''}</p></div>`;
+  }
+
   // ---------- 내 정보 / 로그인 ----------
   let authMode = 'login';
   window.setAuthMode = m => { authMode = m; renderMy(); };
@@ -955,7 +1288,7 @@
     if (!email) { $('a-error').textContent = '이메일을 먼저 입력해 주세요.'; return; }
     try { await window.SajuCloud.reset(email.trim()); toast('비밀번호 재설정 메일을 보냈어요.'); } catch (err) { $('a-error').textContent = window.SajuCloud.errorMessage(err); }
   };
-  window.doLogout = async function () { await window.SajuCloud.signOut(); toast('로그아웃했어요.'); };
+  window.doLogout = async function () { await window.SajuCloud.signOut(); clearSWData(); toast('로그아웃했어요.'); };
   window.addEventListener('cloud-ready', () => { if (currentView === 'my') renderMy(); });
 
   // ---------- 홈 화면 추가 안내 ----------

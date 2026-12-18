@@ -165,7 +165,7 @@
     let { year, month, day } = input;
     if (input.calendar === 'lunar') {
       const s = lunarToSolar(year, month, day, input.isLeap);
-      if (!s) throw new Error('존재하지 않는 음력 날짜예요. 윤달 여부와 날짜를 확인해 주세요.');
+      if (!s) throw new Error(year >= 2049 ? '음력 2049년 늦은 달은 계산 범위(양력 2049년까지)를 벗어나요.' : '존재하지 않는 음력 날짜예요. 윤달 여부와 날짜를 확인해 주세요.');
       ({ y: year, m: month, d: day } = s);
     }
     if (!dayNumber(year, month, day) && dayNumber(year, month, day) !== 0) throw new Error('날짜를 확인해 주세요.');
@@ -177,7 +177,9 @@
     const hh = timeKnown ? +input.hour : 12;
     const mi = timeKnown ? +(input.minute || 0) : 0;
     const longitude = input.longitude || 127.0;
-    const { base, dst } = koreaOffsetMinutes(year, month, day, hh, mi);
+    let { base, dst } = koreaOffsetMinutes(year, month, day, hh, mi);
+    // 1908년 4월 이전에는 표준시가 없고 각 지방의 평균태양시를 썼음
+    if (year * 10000 + month * 100 + day < 19080401) base = Math.round(longitude * 4);
     const clockMs = Date.UTC(year, month - 1, day, hh, mi);
     const utcMs = clockMs - (base + dst) * 60000;
     // 사주에 쓰는 현지 시각: 보정 시 출생지 평균태양시, 아니면 시계 시각
