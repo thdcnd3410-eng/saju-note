@@ -1,8 +1,8 @@
 // 사주노트 서비스 워커: 같은 주소의 앱 화면 파일만 캐시하고, Firebase 등 외부 요청은 건드리지 않습니다.
 // 앱을 수정해 올릴 때는 아래 버전 번호를 올려 주세요.
-const CACHE = 'saju-shell-v8';
+const CACHE = 'saju-shell-v9';
 const DATA = 'saju-data'; // 대표 사주와 알림 기록 (버전이 바뀌어도 지우지 않음)
-const V = '?v=7';
+const V = '?v=8';
 const SHELL = ['./', './index.html', './saju.js', './texts.js', './texts2.js', './regions.js', './fortune.js', './extra.js', './tarot-minor.js', './tarot.js', './extra2.js', './extra3.js', './app.js', './manifest.json', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 // 알림용 운세 계산 엔진 (실패해도 앱 캐시는 정상 동작)

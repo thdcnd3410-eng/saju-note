@@ -44,21 +44,34 @@
   };
   const REL_YEAR = {
     '충': ['이동·이직·부서 변경 같은 변화가 생기기 쉬워요.', '관계에 변화가 생기기 쉬우니 대화를 자주 하세요.', '큰 지출이 생길 수 있으니 미리 대비하세요.', '이동이 잦으니 안전과 컨디션을 챙기세요.', '환경이 바뀌어 집중이 흐트러지기 쉬워요.', '가까운 사람과 부딪히기 쉬우니 한 템포 쉬어 가세요.'],
-    '합': ['좋은 협력자를 만나 일이 순조로워요.', '인연이 맺어지기 좋은 해예요.', '함께하는 일에서 이익이 나요.', '마음이 편안해 컨디션이 좋아요.', '좋은 선생님이나 동료를 만나요.', '사람 복이 따르는 해예요.']
+    '합': ['좋은 협력자를 만나 일이 순조로워요.', '인연이 맺어지기 좋은 해예요.', '함께하는 일에서 이익이 나요.', '가까운 사람과 함께하는 운동이 잘 맞아요.', '좋은 선생님이나 동료를 만나요.', '사람 복이 따르는 해예요.']
   };
   // 그해 천간 십성이 분야별로 주는 영향 (+1 좋음, -1 조심)
   const GOD_STAR = {
     '비견': [0, 0, -1, 1, 0, 1], '겁재': [0, -1, -1, -1, 0, -1], '식신': [1, 1, 1, 0, 0, 1], '상관': [0, 0, 1, -1, 0, 0], '편재': [1, 1, 1, -1, -1, 1],
     '정재': [1, 1, 1, 1, 0, 1], '편관': [-1, -1, -1, -1, 0, -1], '정관': [1, 1, 1, 1, 1, 1], '편인': [0, -1, -1, -1, 1, 0], '정인': [1, 0, 1, 1, 1, 1]
   };
+  // 기본 문장이 '조심'을 말하는지 (뒤에 붙는 문장과 앞뒤가 엇갈리지 않게 연결어를 고르기 위해)
+  const NEG_WORDS = ['조심', '주의', '검진', '피하', '나가기 쉬운', '쉬워요. 수면', '스트레스', '경쟁', '줄이', '흐트러지'];
+  const isNeg = t => NEG_WORDS.some(w => t.includes(w));
   function addYearDetail(areas, yGod, yBranchGroup, yRel) {
     areas.forEach(a => {
       const i = AREA_IDX[a.key]; if (i === undefined) return;
-      // 그해에만 해당하는 문장을 맨 앞에 두어 연도마다 첫인상이 달라지게 함
-      a.yearLines = [GOD_YEAR[yGod][i], a.year, BRANCH_YEAR[yBranchGroup][i]].concat(REL_YEAR[yRel] ? [REL_YEAR[yRel][i]] : []);
-      a.year = a.yearLines.join(' ');
-      const rel = yRel === '합' ? 1 : yRel === '충' && i !== 2 ? -1 : 0;
-      a.yearStars = Math.max(1, Math.min(5, a.stars + GOD_STAR[yGod][i] + rel));
+      const base = a.year, baseNeg = isNeg(base);
+      const godScore = GOD_STAR[yGod][i], god = GOD_YEAR[yGod][i];
+      const relScore = yRel === '합' ? 1 : yRel === '충' && i !== 2 ? -1 : 0;
+      let lines;
+      if (baseNeg && godScore > 0) lines = [base, '그래도 ' + god];          // 조심 → 그래도 좋은 점
+      else if (!baseNeg && godScore < 0) lines = [base, '다만 ' + god];      // 좋은 흐름 → 다만 조심할 점
+      else lines = [god, base];                                              // 같은 방향이면 그해만의 문장을 먼저
+      lines.push(BRANCH_YEAR[yBranchGroup][i]);
+      if (REL_YEAR[yRel]) lines.push(REL_YEAR[yRel][i]);
+      a.yearLines = lines; a.year = lines.join(' ');
+      // 별점: 타고난 별점에서 그해 기운만큼 한 칸 안팎으로만 움직이고, 조심하라는 해에는 3개를 넘지 않게
+      const delta = Math.sign(godScore + relScore + (baseNeg ? -1 : 0));
+      let st = a.stars + delta;
+      if (baseNeg) st = Math.min(st, 3);
+      a.yearStars = Math.max(2, Math.min(5, st));
     });
   }
 
